@@ -61,6 +61,7 @@
         "operatingSystem": "Android, Windows",
         "inLanguage": ["ru", "en"],
         "url": "https://ani.place/#mangaplace",
+        "downloadUrl": "https://github.com/moeplace/mangaplace-releases/releases/latest",
         "offers": { "@type": "Offer", "price": "0", "priceCurrency": "RUB" }
       }
     }
@@ -146,7 +147,7 @@
           <li>без аккаунта</li>
           <li>Android<span data-os-only="windows"> + Windows</span></li>
         </ul>
-        <p class="hero-note reveal">Есть в <a href="https://www.rustore.ru/catalog/app/place.ani" target="_blank" rel="noopener">RuStore</a> · <a href="#mangaplace">Mangaplace — скоро</a></p>
+        <p class="hero-note reveal">Есть в <a href="https://www.rustore.ru/catalog/app/place.ani" target="_blank" rel="noopener">RuStore</a> · <a href="#mangaplace">Mangaplace — уже можно скачать</a></p>
       </div>
 
       <div class="hero-art reveal">
@@ -226,7 +227,7 @@
             </ul>
             <a class="btn btn--ghost btn--cream" data-when="soon" href="https://github.com/moeplace/mangaplace-releases/releases" target="_blank" rel="noopener"><svg class="icon icon--fill" aria-hidden="true"><use href="#i-github"/></svg> Следить за релизом</a>
             <a class="btn btn--primary" data-when="ready" data-dl-app="mangaplace" data-dl-os="auto" href="https://github.com/moeplace/mangaplace-releases/releases" hidden><svg class="icon" data-dl-icon aria-hidden="true"><use href="#i-download"/></svg> Скачать Mangaplace</a>
-            <p class="room-alt room-alt--manga" data-when="soon">Первая публичная сборка готовится.</p>
+            <p class="room-alt room-alt--manga" data-when="soon">Свежие сборки — на GitHub.</p>
             <p class="room-alt room-alt--manga" data-when="ready" hidden>Уже можно скачать.</p>
           </div>
           <span class="room-mark" aria-hidden="true">M</span>
@@ -245,14 +246,14 @@
         </div>
         <div class="shots-tools reveal">
           <button class="rail-btn" type="button" data-shots-prev aria-label="Предыдущий скриншот"><svg class="icon"><use href="#i-chevron-left"/></svg></button>
-          <span class="shots-count" aria-live="polite"><b data-shots-current>01</b> / 06</span>
+          <span class="shots-count" aria-live="polite"><b data-shots-current>01</b> / 10</span>
           <button class="rail-btn" type="button" data-shots-next aria-label="Следующий скриншот"><svg class="icon"><use href="#i-chevron-right"/></svg></button>
         </div>
       </div>
 
       <div class="shots-page reveal">
         <span class="tape tape--shot" aria-hidden="true"></span>
-        <div class="shots-track" id="shots-track" tabindex="0" role="group" aria-label="Скриншоты Aniplace">
+        <div class="shots-track" id="shots-track" tabindex="0" role="group" aria-label="Скриншоты Aniplace и Mangaplace">
           <figure class="shot">
             <a class="shot-btn" href="assets/shots/app-schedule.webp" data-lightbox="assets/shots/app-schedule.webp" data-caption="Расписание: новые серии по дням" aria-label="Открыть скриншот: расписание">
               <img src="assets/shots/app-schedule.webp" alt="Расписание выхода серий" width="720" height="1384" loading="lazy" decoding="async">
@@ -277,9 +278,45 @@
             </a>
             <figcaption><b><span>04</span> Поиск</b><small>найди своё за секунду</small></figcaption>
           </figure>
+          <figure class="shot">
+            <a class="shot-btn" href="assets/shots/mp-catalog.png" data-lightbox="assets/shots/mp-catalog.png" data-caption="Mangaplace — Каталог: лента популярного" aria-label="Открыть скриншот Mangaplace: каталог">
+              <img src="assets/shots/mp-catalog.png" alt="Mangaplace: каталог манги" width="1080" height="1920" loading="lazy" decoding="async">
+            </a>
+            <figcaption><b><span>05</span> Mangaplace · Каталог</b><small>лента популярного</small></figcaption>
+          </figure>
+          <figure class="shot">
+            <a class="shot-btn" href="assets/shots/mp-title.png" data-lightbox="assets/shots/mp-title.png" data-caption="Mangaplace — Тайтл: обложка, описание и главы" aria-label="Открыть скриншот Mangaplace: тайтл">
+              <img src="assets/shots/mp-title.png" alt="Mangaplace: страница тайтла" width="1080" height="1920" loading="lazy" decoding="async">
+            </a>
+            <figcaption><b><span>06</span> Mangaplace · Тайтл</b><small>обложка, описание и главы</small></figcaption>
+          </figure>
+          <figure class="shot">
+            <a class="shot-btn" href="assets/shots/mp-reader.png" data-lightbox="assets/shots/mp-reader.png" data-caption="Mangaplace — Читалка: главы одна за другой" aria-label="Открыть скриншот Mangaplace: читалка">
+              <img src="assets/shots/mp-reader.png" alt="Mangaplace: читалка" width="1080" height="1920" loading="lazy" decoding="async">
+            </a>
+            <figcaption><b><span>07</span> Mangaplace · Читалка</b><small>главы одна за другой</small></figcaption>
+          </figure>
+          <figure class="shot">
+            <a class="shot-btn" href="assets/shots/mp-offline.png" data-lightbox="assets/shots/mp-offline.png" data-caption="Mangaplace — Офлайн: библиотека без сети" aria-label="Открыть скриншот Mangaplace: офлайн">
+              <img src="assets/shots/mp-offline.png" alt="Mangaplace: офлайн-библиотека" width="1080" height="1920" loading="lazy" decoding="async">
+            </a>
+            <figcaption><b><span>08</span> Mangaplace · Офлайн</b><small>библиотека без сети</small></figcaption>
+          </figure>
+          <figure class="shot">
+            <a class="shot-btn" href="assets/shots/mp-lists.png" data-lightbox="assets/shots/mp-lists.png" data-caption="Mangaplace — Списки: планы и коллекции" aria-label="Открыть скриншот Mangaplace: списки">
+              <img src="assets/shots/mp-lists.png" alt="Mangaplace: списки" width="1080" height="1920" loading="lazy" decoding="async">
+            </a>
+            <figcaption><b><span>09</span> Mangaplace · Списки</b><small>планы и коллекции</small></figcaption>
+          </figure>
+          <figure class="shot">
+            <a class="shot-btn" href="assets/shots/mp-search.png" data-lightbox="assets/shots/mp-search.png" data-caption="Mangaplace — Поиск: найди свою мангу за секунду" aria-label="Открыть скриншот Mangaplace: поиск">
+              <img src="assets/shots/mp-search.png" alt="Mangaplace: поиск" width="1080" height="1920" loading="lazy" decoding="async">
+            </a>
+            <figcaption><b><span>10</span> Mangaplace · Поиск</b><small>найди свою мангу за секунду</small></figcaption>
+          </figure>
         </div>
       </div>
-      <p class="shots-note reveal">Снято в приложении. Экраны Mangaplace появятся после первого релиза.</p>
+      <p class="shots-note reveal">01–04 сняты в Aniplace. 05–10 — кадры Mangaplace для RuStore: оформление магазинное, интерфейс внутри — настоящий, из приложения.</p>
     </div>
   </section>
 
@@ -306,7 +343,7 @@
         <p class="install-card-title">Выберешь приложение<span data-os-only="windows"> и устройство</span> — покажем точные шаги.</p>
         <a class="btn btn--primary btn--full" href="install.html">Открыть инструкцию <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
         <a class="btn btn--ghost btn--full" href="https://www.rustore.ru/catalog/app/place.ani" target="_blank" rel="noopener">Aniplace в RuStore <svg class="icon" aria-hidden="true"><use href="#i-arrow-up"/></svg></a>
-        <p class="install-card-note">Mangaplace — Android<span data-os-only="windows"> и Windows</span> после первого релиза.</p>
+        <p class="install-card-note">Mangaplace — Android<span data-os-only="windows"> и Windows</span>, уже можно скачать.</p>
         <span class="stamp stamp--ok" aria-hidden="true">готово</span>
       </aside>
     </div>
@@ -318,7 +355,7 @@
       <header class="section-head">
         <p class="hand reveal">свежие версии</p>
         <h2 class="reveal">Что скачать</h2>
-        <p class="lead reveal">Свежие сборки — на GitHub. Если удобнее магазин, Aniplace есть в RuStore.</p>
+        <p class="lead reveal">Свежие сборки — на GitHub. Оба приложения есть в RuStore.</p>
       </header>
 
       <div class="release-table reveal" role="table" aria-label="Релизы приложений">
@@ -367,7 +404,7 @@
             <span data-when="ready" hidden data-release-app="mangaplace" data-release-field="date">—</span>
           </div>
           <div class="release-files" role="cell" data-label="Файлы">
-            <p class="release-soon" data-when="soon">Первая сборка готовится.</p>
+            <p class="release-soon" data-when="soon">Загружаем данные релиза…</p>
             <a class="file" data-when="ready" hidden data-dl-app="mangaplace" data-dl-os="android" href="https://github.com/moeplace/mangaplace-releases/releases" target="_blank" rel="noopener">
               <svg class="icon" aria-hidden="true"><use href="#i-android"/></svg>
               <span>APK<small><span data-release-app="mangaplace" data-release-field="apkSize">—</span></small></span>
@@ -381,6 +418,7 @@
             <a data-when="soon" href="https://github.com/moeplace/mangaplace-releases/releases" target="_blank" rel="noopener">Следить за релизом</a>
             <a data-when="ready" hidden href="changelog.html">Что нового</a>
             <a data-when="ready" hidden data-release-app="mangaplace" data-release-field="shaUrl" href="https://github.com/moeplace/mangaplace-releases/releases" target="_blank" rel="noopener">Проверить файл</a>
+            <a data-when="ready" hidden href="https://www.rustore.ru/catalog/app/place.ani.manga" target="_blank" rel="noopener">RuStore</a>
           </div>
         </article>
       </div>
@@ -398,7 +436,7 @@
       </div>
       <div class="faq reveal">
         <details open><summary>Что такое Aniplace?</summary><p>Каталог аниме и дунхуа: 24 000+ тайтлов, расписание новинок, поиск и фильтры, списки и коллекции. Русский и английский, светлая и тёмная темы.</p></details>
-        <details><summary>А Mangaplace уже можно скачать?</summary><p>Пока нет. Первая публичная сборка готовится. Следи за релизами на GitHub — кнопки здесь обновятся сами.</p></details>
+        <details><summary>А Mangaplace уже можно скачать?</summary><p>Да. Свежие сборки — на <a href="https://github.com/moeplace/mangaplace-releases/releases" target="_blank" rel="noopener">GitHub</a>, Android-версия есть в <a href="https://www.rustore.ru/catalog/app/place.ani.manga" target="_blank" rel="noopener">RuStore</a>. Кнопки выше ведут на актуальные файлы.</p></details>
         <details><summary>Это бесплатно и без аккаунта?</summary><p>Да. Ни подписок, ни регистрации. Списки, история и настройки хранятся на устройстве.</p></details>
         <details><summary>Почему нет Google Play?</summary><p>Раздаём напрямую через GitHub и RuStore, чтобы обновления выходили быстрее. Инструкция — <a href="install.html">здесь</a>.</p></details>
         <details><summary>На каких платформах работает?</summary><p>Android 7.0+ и Windows 10/11. Версий для iPhone, iPad и Linux нет.</p></details>
@@ -421,7 +459,7 @@
         </div>
       </div>
       <div class="foot-col"><b>Приложения</b><a href="#aniplace">Aniplace</a><a href="#mangaplace">Mangaplace</a><a href="install.html">Установка</a></div>
-      <div class="foot-col"><b>Скачать</b><a href="https://github.com/bloomstick/aniplace-releases/releases" target="_blank" rel="noopener">Aniplace на GitHub</a><a href="https://github.com/moeplace/mangaplace-releases/releases" target="_blank" rel="noopener">Mangaplace на GitHub</a><a href="https://www.rustore.ru/catalog/app/place.ani" target="_blank" rel="noopener">RuStore</a></div>
+      <div class="foot-col"><b>Скачать</b><a href="https://github.com/bloomstick/aniplace-releases/releases" target="_blank" rel="noopener">Aniplace на GitHub</a><a href="https://github.com/moeplace/mangaplace-releases/releases" target="_blank" rel="noopener">Mangaplace на GitHub</a><a href="https://www.rustore.ru/catalog/app/place.ani" target="_blank" rel="noopener">Aniplace в RuStore</a><a href="https://www.rustore.ru/catalog/app/place.ani.manga" target="_blank" rel="noopener">Mangaplace в RuStore</a></div>
       <div class="foot-col"><b>Информация</b><a href="terms.html">Пользовательское соглашение</a><a href="privacy.html">Политика конфиденциальности</a><a href="rightsholders.html">Для правообладателей</a><a href="rules.html">Правила использования</a><a href="changelog.html">Что нового</a><a href="mailto:aniplace.app@gmail.com">Связаться</a><a href="https://github.com/bloomstick/aniplace-releases/issues" target="_blank" rel="noopener">Issues</a></div>
     </div>
     <div class="foot-bottom">

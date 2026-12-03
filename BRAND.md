@@ -52,7 +52,9 @@ theme: keep the ink borders, hard shadows, paper grain and stamps.
   Mangaplace is the narrower navy cover, content centred, with an M watermark,
   a butter “скоро” stamp and a GitHub watch link. The Manga room carries
   `data-release-card="mangaplace"` and `data-when` hooks so it upgrades with
-  the release.
+  the release. The app itself uses the in-repo "Night press" ink world
+  (documented at `docs/docs/features/mangaplace-design.md`), while this hub
+  room stays paper — that split is deliberate.
 - **Screenshots:** only real Aniplace captures: 720×1384 straight crops of the
   raw 1080×2400 device shots, status/gesture bars trimmed. A contact sheet on
   a page-sheet border with numbered captions, arrows and an `01 / 06` counter.

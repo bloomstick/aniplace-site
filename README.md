@@ -28,7 +28,7 @@ GitHub-first release links.
 | `404.html` | GitHub Pages fallback: forwards `/catalog/...` and `/manga/...` to their shells with the original path preserved (the shell restores the pretty URL), otherwise shows a small not-found page |
 | `.well-known/assetlinks.json` | Android App Links verification: `place.ani` (Aniplace) and `place.ani.manga` (Mangaplace), release + debug signing fingerprints |
 | `.nojekyll` | Disables Jekyll so GitHub Pages serves `.well-known/assetlinks.json` (dot-directories are otherwise omitted) |
-| `assets/` | `mascot.png` (source art) + `mascot.webp` / `mascot-360.webp`, both app icons, `favicon.png`, `grain.png` (texture); `shots/` (six straight Aniplace screens, 720×1384); `qr-install.svg`, `og-cover.png` (generated) |
+| `assets/` | `mascot.png` (source art) + `mascot.webp` / `mascot-360.webp`, both app icons, `favicon.png`, `grain.png` (texture); `shots/` (Aniplace straight screens `app-*.webp`, 720×1384, plus Mangaplace RuStore frames `mp-*.png`, 1080×1920); `qr-install.svg`, `og-cover.png` (generated) |
 
 ## Campaign landing (`campaign/`)
 
@@ -585,8 +585,11 @@ the cozy-modern design concept in
 campaign and go pages call them «макеты» and keep the family hub's real captures
 separate; do not present the concept exports as device screenshots.
 
-Mangaplace has no screenshots; do not add drawn mockups — capture from the
-Windows build when a public release exists.
+Mangaplace frames (`assets/shots/mp-*.png`) are byte-identical copies of the six
+R4b RuStore frames (`apps/mangaplace/docs/store/rustore/01-catalog.png` …):
+store composition (background, headline) with real app UI inside — not drawn
+mockups. Do not add drawn mockups; when straight Mangaplace captures land,
+prefer them over the store frames.
 
 ## Deploy
 
@@ -608,10 +611,10 @@ After the first deploy, verify the App Links file publicly:
 404 HTML). If it does not, `.nojekyll` did not reach the published repo root
 or the hosting root differs from the domain root.
 
-`manga.ani.place` is the old standalone landing (`apps/mangaplace/site`).
-The hub now carries the Mangaplace presentation in-page. To consolidate,
+The old standalone Mangaplace landing (`apps/mangaplace/site`) is retired and
+deleted. The hub carries the Mangaplace presentation in-page. To consolidate,
 point that subdomain at `https://ani.place/#mangaplace` (or a small redirect
-page) after the hub is live; do not keep two drifting Mangaplace landings.
+page); do not keep two drifting Mangaplace landings.
 
 ## Local preview
 
@@ -660,10 +663,10 @@ base. See the smoke test's `README.md` for flags and scope.
 
 ## Pending
 
-- Deploy the hub to `bloomstick/aniplace-site` and decide the
-  `manga.ani.place` redirect.
-- First public Mangaplace release; the room, ledger row and wizard will
-  upgrade automatically once `moeplace/mangaplace-releases` has assets.
+- Deploy the hub to `bloomstick/aniplace-site` and decide the retired
+  Mangaplace subdomain redirect.
+- Mangaplace is live: the room, ledger row and wizard resolve from
+  `moeplace/mangaplace-releases` via `download.js` (S3 first, GitHub fallback).
 - Real Mangaplace screenshots.
 - The old `banner-hero.png`, `group-greeting.png`, `mio.webp` and
   `poster-dream.webp` are still unused by the hub (only `mascot.png` is the

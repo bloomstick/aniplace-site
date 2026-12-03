@@ -287,7 +287,9 @@
 
   function parseRelease(entry) {
     var out = {
-      version: String(entry.tag_name || '').replace(/^v/i, ''),
+      // Mangaplace tags are namespaced (`mangaplace-v1.2.3`), Aniplace tags
+      // are bare (`v1.2.3`): strip either prefix for the displayed version.
+      version: String(entry.tag_name || '').replace(/^(?:mangaplace-)?v/i, ''),
       published: entry.published_at || entry.created_at || '',
       releaseUrl: entry.html_url || '',
       android: null,
