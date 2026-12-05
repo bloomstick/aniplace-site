@@ -21,6 +21,7 @@ GitHub-first release links.
 | `install.js` | App/device choice, URL deep links, release-aware result, copy-to-clipboard, wizard navigation |
 | `changelog.js` | GitHub changelog resolver, 30-minute session cache, safe Markdown renderer for untrusted release bodies |
 | `download.js` | S3-first download resolver for both apps (GitHub fallback); fills version/date/size/SHA links and flips Mangaplace from “soon” to real buttons |
+| `download/` | Stable download aliases (`/download/manga/latest`, `/download/manga/windows/latest`, `/download/anime/latest`, `/download/anime/windows/latest`): instant redirects to the current S1 builds, no release lookup |
 | `campaign/` | Aniplace-only ad landing (`index.html`, `campaign.css`, `campaign.js`, `og-campaign.png`): animated midnight hero, design-concept screens, Android-first direct APK / RuStore CTAs, desktop QR, optional Windows install, dedicated share card |
 | `go/` | RuStore-free copy of the ad landing (`index.html`, `go.css`, `go.js`, `og-go.png`): same midnight hero and direct-APK flow as `campaign/`, no store mentions or buttons |
 | `catalog/` | Public title pages at `/catalog/<slug>-<id>` (`index.html`, `catalog.css`, `catalog.js`, `data/titles-*.json`, per-title `<slug>-<id>.html` crawler shims): cover, names, description, genres/tags and facts; the same play-button CTA opens the app or installs it |
@@ -667,7 +668,6 @@ base. See the smoke test's `README.md` for flags and scope.
   Mangaplace subdomain redirect.
 - Mangaplace is live: the room, ledger row and wizard resolve from
   `moeplace/mangaplace-releases` via `download.js` (S3 first, GitHub fallback).
-- Real Mangaplace screenshots.
 - The old `banner-hero.png`, `group-greeting.png`, `mio.webp` and
   `poster-dream.webp` are still unused by the hub (only `mascot.png` is the
   live host). Keep them only if another page still references them,
