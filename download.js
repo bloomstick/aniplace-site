@@ -12,8 +12,8 @@
 // unreachable, the GitHub release API is the fallback. GitHub allows 60
 // unauthenticated API calls per hour per IP, so parsed releases are cached in
 // sessionStorage for 30 minutes. If both sources fail, Aniplace falls back to
-// the last known-good direct links below; Mangaplace stays honestly "soon"
-// until a release exists. Bump FALLBACK when release filenames rotate.
+// the stable same-origin download aliases below; Mangaplace stays honestly
+// "soon" until a release exists.
 
 (function () {
   'use strict';
@@ -23,9 +23,9 @@
   var CACHE_KEY = 'place.releases.v3';
   var CACHE_TTL = 30 * 60 * 1000;
 
-  // S3 download base written by Admin -> Downloads. It must match
+  // Public downloads host written by Admin -> Downloads. It must match
   // `releases_public_base_url` in repo/tools/cover_thumbs/config/upload.json.
-  var S3_BASE = 'https://3a4bb16ee9b5156df4f9712cffe6d7a4.bckt.ru/downloads/';
+  var S3_BASE = 'https://dl.ani.place/downloads/';
 
   var APPS = {
     aniplace: {
@@ -34,24 +34,27 @@
       repo: 'bloomstick/aniplace-releases',
       api: 'https://api.github.com/repos/bloomstick/aniplace-releases',
       releases: 'https://github.com/bloomstick/aniplace-releases/releases',
+      // Versionless same-origin aliases: the static no-JS links and the last
+      // resort when both S3 and GitHub are unreachable. Each alias redirects
+      // to the current build on S3_BASE.
       fallback: {
-        version: '1.25.0',
-        published: '2026-11-11T20:52:38Z',
-        releaseUrl: 'https://github.com/bloomstick/aniplace-releases/releases/tag/v1.25.0',
+        version: '',
+        published: '',
+        releaseUrl: 'https://github.com/bloomstick/aniplace-releases/releases/latest',
         android: {
-          name: 'aniplace-1.25.0-android.apk',
-          url: 'https://github.com/bloomstick/aniplace-releases/releases/download/v1.25.0/aniplace-1.25.0-android.apk',
-          size: 45176384
+          name: 'aniplace-latest-android.apk',
+          url: '/download/anime/latest',
+          size: 0
         },
         windows: {
-          name: 'aniplace-1.25.0-windows-setup.exe',
-          url: 'https://github.com/bloomstick/aniplace-releases/releases/download/v1.25.0/aniplace-1.25.0-windows-setup.exe',
-          size: 31974902,
+          name: 'aniplace-latest-windows.exe',
+          url: '/download/anime/windows/latest',
+          size: 0,
           kind: 'exe'
         },
         sha: {
           name: 'SHA256SUMS.txt',
-          url: 'https://github.com/bloomstick/aniplace-releases/releases/download/v1.25.0/SHA256SUMS.txt'
+          url: 'https://github.com/bloomstick/aniplace-releases/releases/latest'
         }
       }
     },
@@ -74,6 +77,14 @@
   var platform = detectPlatform();
 
   document.documentElement.setAttribute('data-platform', platform);
+
+  function track(name, props) {
+    if (window.aniTrack) window.aniTrack(name, props);
+  }
+
+  function withRef(url) {
+    return window.aniWithRef ? window.aniWithRef(url) : url;
+  }
 
   // Paint the known-good state immediately, then upgrade when GitHub answers.
   applyApp('aniplace', current.aniplace);
@@ -260,7 +271,7 @@
         adopt(app, pickRelease(list));
       })
       .catch(function () {
-        // Keep the last-known-good Aniplace links; Mangaplace stays "soon".
+        // Keep the stable alias links; Mangaplace stays "soon".
         // Cache the fallback too: a shared IP can hit GitHub's 60/hour limit
         // and hammering the API on every page load only makes it worse.
         current[app] = APPS[app].fallback;
@@ -381,7 +392,7 @@
       // A phone CTA on iOS/macOS/Linux must not hand out an APK: those
       // visitors get the honest install guide with both platforms.
       if (requested === 'auto' && platform !== 'android' && platform !== 'windows') {
-        el.setAttribute('href', 'install.html?app=' + app);
+        el.setAttribute('href', withRef('install.html?app=' + app));
         el.removeAttribute('data-dl-ready');
         return;
       }
@@ -395,7 +406,7 @@
         el.setAttribute('rel', 'noopener');
         el.removeAttribute('data-dl-ready');
       } else {
-        el.setAttribute('href', 'install.html?app=' + app + '&os=' + os);
+        el.setAttribute('href', withRef('install.html?app=' + app + '&os=' + os));
         el.removeAttribute('data-dl-ready');
       }
     });
@@ -460,8 +471,14 @@
     var href = cta.getAttribute('href');
     if (!href) return;
     event.preventDefault();
-    var next = 'install.html?app=' + encodeURIComponent(app) +
-      '&os=' + encodeURIComponent(os) + '&step=3&started=1';
+    var release = current[app];
+    track('download_click', {
+      app: app,
+      os: os,
+      version: release && release.version ? release.version : 'latest'
+    });
+    var next = withRef('install.html?app=' + encodeURIComponent(app) +
+      '&os=' + encodeURIComponent(os) + '&step=3&started=1');
 
     // Open the file in its own tab. Navigating this page straight to the
     // guide would cancel an attachment that is still handshaking in a

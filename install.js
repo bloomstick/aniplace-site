@@ -77,6 +77,31 @@
 
   var startedRequested = params.started === '1';
   var lastReady = false;
+  var trackedSteps = {};
+
+  function track(name, props) {
+    if (window.aniTrack) window.aniTrack(name, props);
+  }
+
+  function releaseVersion(app) {
+    var release = window.PlaceDownloads ? window.PlaceDownloads.get(app) : null;
+    return release && release.version ? release.version : 'latest';
+  }
+
+  function trackStep() {
+    var key = state.app + '|' + state.os + '|' + state.step;
+    if (trackedSteps[key]) return;
+    trackedSteps[key] = true;
+    track('install_step', { app: state.app, os: state.os, step: state.step });
+  }
+
+  function trackDownload() {
+    track('download_click', {
+      app: state.app,
+      os: state.os,
+      version: releaseVersion(state.app)
+    });
+  }
 
   // `auto=1` is the title page's "Open in the app" fallback: the intent
   // URL lands here when no app is installed, and this page starts the APK
@@ -128,6 +153,7 @@
     }
     renderResult();
     syncUrl();
+    trackStep();
   }
 
   function renderResult() {
@@ -371,6 +397,7 @@
 
   function syncUrl() {
     var query = '?app=' + state.app + '&os=' + state.os + '&step=' + state.step;
+    if (window.aniWithRef) query = window.aniWithRef(query);
     try {
       history.replaceState(null, '', location.pathname + query);
     } catch (e) {
@@ -468,6 +495,7 @@
   if (resultDownload) {
     resultDownload.addEventListener('click', function () {
       if (!lastReady) return;
+      trackDownload();
       startedRequested = true;
       renderStarted();
     });
@@ -475,6 +503,7 @@
   if (resultRetry) {
     resultRetry.addEventListener('click', function () {
       if (!lastReady) return;
+      trackDownload();
       renderStarted();
     });
   }
@@ -509,6 +538,7 @@
     if (!asset || !asset.url) return;
     autoStarted = true;
     startedRequested = true;
+    trackDownload();
     startDownload(asset.url);
     render();
     window.requestAnimationFrame(function () { scrollToWizard(false); });

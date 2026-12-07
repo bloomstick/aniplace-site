@@ -204,6 +204,9 @@
         : null;
       if (!link) return;
       event.preventDefault();
+      if (window.aniTrack) {
+        window.aniTrack('outbound_click', { target: 'telegram', app: 'aniplace' });
+      }
       try {
         if (tg.HapticFeedback) tg.HapticFeedback.impactOccurred('medium');
       } catch (e) {

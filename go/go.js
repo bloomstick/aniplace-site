@@ -1,10 +1,10 @@
 // Aniplace go landing behaviour.
 //
 // Conversion contract: every download CTA is a real link in the HTML (the
-// last known-good direct APK), so it works before this script runs. The
-// script upgrades those links from the S3 `latest.js` manifest first (the
-// admin panel publishes it), falls back to GitHub when no latest build is on
-// S3, and fills version/size labels. The
+// stable same-origin `/download/anime/latest` alias), so it works before this
+// script runs. The script upgrades those links from the S3 `latest.js`
+// manifest first (the admin panel publishes it), falls back to GitHub when no
+// latest build is on S3, and fills version/size labels. The
 // script tag avoids CORS, which the storage does not provide.
 //
 // A click starts the APK and then opens the install guide's final step with
@@ -28,38 +28,48 @@
   var CACHE_KEY = 'ani.go.release.v1';
   var CACHE_TTL = 10 * 60 * 1000;
 
-  // S3 download base written by Admin -> Downloads; keep it in sync with
+  // Public downloads host written by Admin -> Downloads; keep it in sync with
   // `releases_public_base_url` in repo/tools/cover_thumbs/config/upload.json.
-  var S3_BASE = 'https://3a4bb16ee9b5156df4f9712cffe6d7a4.bckt.ru/downloads/';
+  var S3_BASE = 'https://dl.ani.place/downloads/';
   var S3_SCRIPT = S3_BASE + 'aniplace/latest.js';
 
   // The wizard's result step: instructions plus the download-started note.
   var INSTALL_URL =
     '/install?app=aniplace&os=android&step=3&started=1';
 
-  // Bump when a release rotates the Aniplace filenames. This is the state
-  // painted before GitHub answers and the state used when the API is
-  // unreachable or rate-limited (60 requests/hour per IP).
+  // Versionless same-origin aliases: the state painted before GitHub answers
+  // and the state used when the API is unreachable or rate-limited (60
+  // requests/hour per IP). Each alias redirects to the current build.
   var FALLBACK = {
-    version: '1.24.1',
-    published: '2026-11-10T02:00:42Z',
-    releaseUrl: RELEASES + '/tag/v1.24.1',
+    version: '',
+    published: '',
+    releaseUrl: RELEASES_LATEST,
     android: {
-      name: 'aniplace-1.24.1-android.apk',
-      url: RELEASES + '/download/v1.24.1/aniplace-1.24.1-android.apk',
-      size: 45140372
+      name: 'aniplace-latest-android.apk',
+      url: '/download/anime/latest',
+      size: 0
     },
     windows: {
-      name: 'aniplace-1.24.1-windows-setup.exe',
-      url: RELEASES + '/download/v1.24.1/aniplace-1.24.1-windows-setup.exe',
-      size: 31956127,
+      name: 'aniplace-latest-windows.exe',
+      url: '/download/anime/windows/latest',
+      size: 0,
       kind: 'exe'
     },
     sha: {
       name: 'SHA256SUMS.txt',
-      url: RELEASES + '/download/v1.24.1/SHA256SUMS.txt'
+      url: RELEASES_LATEST
     }
   };
+
+  var currentRelease = FALLBACK;
+
+  function track(name, props) {
+    if (window.aniTrack) window.aniTrack(name, props);
+  }
+
+  function withRef(url) {
+    return window.aniWithRef ? window.aniWithRef(url) : url;
+  }
 
   var platform = detectPlatform();
   root.setAttribute('data-platform', platform);
@@ -111,7 +121,7 @@
       if (!out.sha && /sha256/i.test(assetName)) out.sha = assetOf(asset);
     }
     // The page's primary CTA is Android. A release without an APK must
-    // never replace the last known-good direct download with its release page.
+    // never replace the stable alias download with its release page.
     return out.android ? out : null;
   }
 
@@ -152,6 +162,7 @@
 
   function applyRelease(release) {
     if (!release || !release.android || !release.android.url) return;
+    currentRelease = release;
     var android = release.android;
     var href = android.url;
 
@@ -354,16 +365,22 @@
     var href = link.getAttribute('href');
     if (!href) return;
     event.preventDefault();
+    var next = withRef(INSTALL_URL);
+    track('download_click', {
+      app: 'aniplace',
+      os: 'android',
+      version: currentRelease && currentRelease.version ? currentRelease.version : 'latest'
+    });
     // The file opens in its own tab, which the browser closes once the
     // download takes over; this page can then move to the guide immediately.
     var win = window.open(href, '_blank');
     if (win) {
       try { win.opener = null; } catch (e) { /* cross-origin */ }
-      window.location.href = INSTALL_URL;
+      window.location.href = next;
       return;
     }
     startDownload(href);
-    window.setTimeout(function () { window.location.href = INSTALL_URL; }, 250);
+    window.setTimeout(function () { window.location.href = next; }, 250);
   });
 
   // ---- scroll reveals ----------------------------------------------------

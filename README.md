@@ -18,10 +18,11 @@ GitHub-first release links.
 | `styles.css` | Paper palette, zine layout, sticker/tape details, wizard, responsive rules, reduced-motion handling |
 | `changelog.css` | Changelog-only timeline, version entries, release-note typography, empty/failed states |
 | `app.js` | Header, mobile menu, seamless marquee, screenshot rail, lightbox, scroll reveals |
+| `analytics.js` | Cookieless Umami loader + `window.aniTrack()`: pageviews, download/store/install/outbound events, `ref`/UTM attribution in sessionStorage; configured for the `ani.place` website |
 | `install.js` | App/device choice, URL deep links, release-aware result, copy-to-clipboard, wizard navigation |
 | `changelog.js` | GitHub changelog resolver, 30-minute session cache, safe Markdown renderer for untrusted release bodies |
 | `download.js` | S3-first download resolver for both apps (GitHub fallback); fills version/date/size/SHA links and flips Mangaplace from “soon” to real buttons |
-| `download/` | Stable download aliases (`/download/manga/latest`, `/download/manga/windows/latest`, `/download/anime/latest`, `/download/anime/windows/latest`): instant redirects to the current S1 builds, no release lookup |
+| `download/` | Stable download aliases (`/download/manga/latest`, `/download/manga/windows/latest`, `/download/anime/latest`, `/download/anime/windows/latest`): instant redirects to the current stable builds on `dl.ani.place`, no release lookup |
 | `campaign/` | Aniplace-only ad landing (`index.html`, `campaign.css`, `campaign.js`, `og-campaign.png`): animated midnight hero, design-concept screens, Android-first direct APK / RuStore CTAs, desktop QR, optional Windows install, dedicated share card |
 | `go/` | RuStore-free copy of the ad landing (`index.html`, `go.css`, `go.js`, `og-go.png`): same midnight hero and direct-APK flow as `campaign/`, no store mentions or buttons |
 | `catalog/` | Public title pages at `/catalog/<slug>-<id>` (`index.html`, `catalog.css`, `catalog.js`, `data/titles-*.json`, per-title `<slug>-<id>.html` crawler shims): cover, names, description, genres/tags and facts; the same play-button CTA opens the app or installs it. `/catalog/` itself is a prerendered hub listing the 400 most-voted titles, A–Z |
@@ -62,13 +63,16 @@ parallax, tilt, scroll reveals and the rail. `prefers-reduced-motion` disables
 all of it.
 
 **CTA contract.** Every download link is a real `<a>` in the HTML, so the page
-works before the script. `data-dl-primary` links start at the last known-good
-direct asset (v1.24.1 APK) and are then upgraded to the newest build: S3 first
-(`<S3_BASE>aniplace/latest.js`, published by the admin panel's **Downloads**
-screen and loaded with a script tag, so no CORS is involved), GitHub second
-(`ani.campaign.release.v3`, 10-minute session cache, 8s timeout). When S3 has no manifest and the GitHub API is rate-limited or
-unreachable, the same fallback is painted and cached; bump `FALLBACK` in
-`campaign.js` when release filenames rotate. `data-dl-label`,
+works before the script. `data-dl-primary` links start at the versionless
+same-origin `/download/anime/latest` alias and `data-dl-windows` links at
+`/download/anime/windows/latest`; they are then upgraded to the newest build:
+S3 first (`<S3_BASE>aniplace/latest.js`,
+`S3_BASE = https://dl.ani.place/downloads/`, published by the admin panel's
+**Downloads** screen and loaded with a script tag, so no CORS is involved),
+GitHub second (`ani.campaign.release.v3`, 10-minute session cache, 8s timeout).
+When S3 has no manifest and the GitHub API is rate-limited or unreachable, the
+same versionless aliases are painted and cached; there are no versioned
+fallback constants to bump. `data-dl-label`,
 `data-dl-meta`, `data-dl-size`, `data-version`, `data-sha-link`,
 `data-dl-windows` and `data-release-link` are filled from the resolved release.
 `data-dl-primary` always resolves to the Android APK; it never switches to
@@ -267,7 +271,7 @@ committed, like the OG cards and QR assets.
 
 **App Links.** The Android manifest declares an `autoVerify` intent filter
 for `https://ani.place/catalog/`; `assetlinks.json` carries the release
-signing key (from the shipped 1.25.0 APK) and a debug key. On a normal
+signing key (from the shipped release APK) and a debug key. On a normal
 Android browser the OS opens Aniplace directly when it is installed, before
 the page loads. `packages/dream_core`’s `parseDreamLink` turns the URL into
 the canonical `dream:<id>` link, which the shell’s existing deep-link handler
@@ -293,9 +297,9 @@ white play medallion, uppercase eyebrow, bold target, chevron.
 - The install page (`download.js` + `install.js`) is shared with the rest of
   the site. `auto=1` is the only new install-wizard mode: it starts the asset after a
   short release-resolution delay, and only for the title-page fallback (a QR
-  or a normal wizard visit never auto-downloads). The known-good fallback in
-  `download.js` is kept at the current release so an immediate tap still
-  gets a live file.
+  or a normal wizard visit never auto-downloads). The versionless
+  `/download/anime/latest` fallback in `download.js` means an immediate tap
+  still gets a live file.
 
 **Verification.** `apps/animedream/tools/site/smoke` serves the shipped tree
 with GitHub-Pages-style 404 handling and checks the pretty URL, the single
@@ -486,14 +490,20 @@ scripts.
 ## Download resolution (`download.js`)
 
 Every download CTA is a normal link in the HTML, so the page works before
-the script runs. The script upgrades those links in this order:
+the script runs. Static links and the no-JS path use the versionless
+same-origin aliases under `/download/`: `/download/anime/latest`,
+`/download/anime/windows/latest`, `/download/manga/latest` and
+`/download/manga/windows/latest`. Each alias redirects to the current stable
+file on the public downloads host
+(`S3_BASE = https://dl.ani.place/downloads/`); no release lookup and no
+version constant is involved. The script upgrades those links in this order:
 
 1. **S3 latest** — `<S3_BASE><app>/latest.js`, written by the admin panel's
    **Downloads** screen and loaded with a `<script>` tag into
    `window.__aniLatest[<app>]`. A publish overwrites the stable names and
    deletes every older object under that app prefix, so the script always
    describes the one current build; `latest.json` carries the same data for
-   tooling. `S3_BASE` in `download.js` and `campaign.js` must match
+   tooling. `S3_BASE` in `download.js`, `campaign.js` and `go.js` must match
    `releases_public_base_url` in
    `repo/tools/cover_thumbs/config/upload.json`.
 2. **GitHub** — only when S3 has no usable manifest (404, bad body or a
@@ -506,9 +516,10 @@ the script runs. The script upgrades those links in this order:
   browsers do not subject to the cross-origin fetch rules. `latest.json` is
   still published for tooling and for any client that fetches it; those
   readers need the usual `Access-Control-Allow-Origin`.
-- On API failure, Aniplace falls back to the last known-good versioned
-  direct links in `FALLBACK` (bump these when a release rotates filenames).
-  The fallback is cached too, so a rate-limited IP does not hammer the API.
+- On API failure, the versionless `/download/...` aliases are painted and
+  cached; they always redirect to the current build, so no constant needs
+  bumping when a release rotates filenames. `latest.js` still fills version,
+  date, size, SHA and release links whenever it resolves.
 - Mangaplace stays **soon** until a release with an APK or Windows asset
   exists, then the room, the ledger row and the wizard flip to real buttons
   automatically. No code change is needed on the first Mangaplace release.
@@ -541,6 +552,34 @@ on a phone).
 `*-windows-setup.exe` and `*-windows.zip`, because the release pipeline has
 shipped both. The UI labels the asset by `kind`; keep the install copy
 generic enough for either.
+
+## Site analytics (Umami)
+
+The public pages report to a self-hosted, cookieless Umami instance at
+`https://stats.ani.place`; nothing is sent to a third party. `analytics.js`
+loads the tracker and exposes `window.aniTrack(name, props)`.
+
+- **Operator setup:** the `ani.place` website is created in the self-hosted
+  Umami instance and its ID is set in `UMAMI_WEBSITE_ID`. If the instance
+  is rebuilt, recreate the website and update the constant; an empty ID
+  keeps the helper a no-op.
+- **Shells only:** `index.html`, `install.html`, `changelog.html`,
+  `campaign/index.html`, `go/index.html`, `catalog/index.html` and
+  `manga/index.html` include the script. Per-title catalog/manga shims and
+  `404.html` never do; their behaviour is unchanged.
+- **Events:** `pageview` (sent explicitly; the tracker's automatic pageview
+  is disabled so the queued stream stays ordered), `download_click`
+  (`app`, `os`, `version`), `store_click` (`app`, `store`), `install_step`
+  (`app`, `os`, `step`) and `outbound_click` (`github` / `telegram`).
+  `download.js`, `install.js`, `campaign.js`, `go.js` and Telegram mode add
+  the events without changing release resolution or fallbacks.
+- **Attribution:** `?ref=` and `?utm_source=` are captured into
+  `sessionStorage` (`ani.attribution.v1`), attached to every event and
+  appended to install links, including dynamically generated ones. No
+  cookies and no long-lived storage are used.
+- **No live network in tests:** set `window.__ANI_ANALYTICS__ =
+  { websiteId, host }` before `analytics.js` runs to point the loader at a
+  stub. The smoke test uses this; production keeps the constants above.
 
 ## Changelog page (`changelog.html`)
 
@@ -772,7 +811,10 @@ fallback. It also covers search discovery: `/robots.txt` and
 `/sitemap.xml` serve 200, the sitemap parses as XML, lists every row plus
 the hub, repeats no URL and never names an id missing from the shards;
 `/catalog/` serves 200 with its own canonical and 400 title links, with and
-without JavaScript. With a real
+without JavaScript. The analytics block asserts the shell includes, the
+no-op state while the website ID is empty, queue flushing through a stubbed
+`stats.ani.place/script.js`, and `download_click`/`store_click` payloads
+carrying the session `ref`. With a real
 `tools/cover_thumbs/config/upload.json` present (or `--config <path>`), it
 also checks the site's S3 base against the admin publisher's derived public
 base. See the smoke test's `README.md` for flags and scope.
