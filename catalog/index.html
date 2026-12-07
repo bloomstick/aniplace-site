@@ -3,27 +3,27 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Тайтл — в приложении Аниплейс</title>
-<meta name="description" content="Смотреть аниме в приложении Аниплейс: описание, жанры, теги и обложка. Открой в приложении или установи Aniplace.">
-<link rel="canonical" id="canonical" href="https://ani.place/">
+<title>Каталог аниме и дунхуа — Aniplace</title>
+<meta name="description" content="Каталог Aniplace: аниме и дунхуа с описанием, жанрами, рейтингом и обложкой. Открой тайтл в приложении Аниплейс или установи приложение на Android.">
+<link rel="canonical" id="canonical" href="https://ani.place/catalog/">
 <meta name="theme-color" content="#fdf4ec">
 <meta name="robots" content="index,follow">
 <meta property="og:site_name" content="Aniplace">
 <meta property="og:type" content="website">
-<meta property="og:title" id="og-title" content="Тайтл — в приложении Аниплейс">
-<meta property="og:description" id="og-description" content="Смотреть аниме в приложении Аниплейс: описание, жанры, теги и обложка.">
-<meta property="og:url" id="og-url" content="https://ani.place/">
+<meta property="og:title" id="og-title" content="Каталог аниме и дунхуа — Aniplace">
+<meta property="og:description" id="og-description" content="Каталог Aniplace: аниме и дунхуа с описанием, жанрами, рейтингом и обложкой. Открой тайтл в приложении Аниплейс или установи приложение на Android.">
+<meta property="og:url" id="og-url" content="https://ani.place/catalog/">
 <meta property="og:image" id="og-image" content="https://ani.place/assets/og-cover.png">
 <meta property="og:image:alt" id="og-image-alt" content="Aniplace — каталог аниме">
 <meta property="og:locale" content="ru_RU">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" id="twitter-title" content="Тайтл — в приложении Аниплейс">
-<meta name="twitter:description" id="twitter-description" content="Смотреть аниме в приложении Аниплейс: описание, жанры, теги и обложка.">
+<meta name="twitter:title" id="twitter-title" content="Каталог аниме и дунхуа — Aniplace">
+<meta name="twitter:description" id="twitter-description" content="Каталог Aniplace: аниме и дунхуа с описанием, жанрами, рейтингом и обложкой. Открой тайтл в приложении Аниплейс или установи приложение на Android.">
 <meta name="twitter:image" id="twitter-image" content="https://ani.place/assets/og-cover.png">
 <meta property="al:android:url" id="al-android-url" content="">
 <meta property="al:android:package" content="place.ani">
 <meta property="al:android:app_name" content="Aniplace">
-<meta property="al:web:url" id="al-web-url" content="https://ani.place/">
+<meta property="al:web:url" id="al-web-url" content="https://ani.place/catalog/">
 <script>
   (function () {
     var ua = navigator.userAgent || '';
@@ -39,11 +39,39 @@
     document.documentElement.setAttribute('data-platform', p);
   })();
 </script>
+<script>
+  // Choose the shell before first paint: a title context (?path= or a
+  // /catalog/<slug>-<id> pathname) shows the title page, anything else
+  // shows the prerendered hub below. Mirrors parseCatalogPath in
+  // catalog.js, which owns the behavior; this only avoids a hub flash.
+  (function () {
+    var search = String(location.search || '').replace(/^\?/, '');
+    var path = '';
+    var parts = search.split('&');
+    for (var i = 0; i < parts.length; i++) {
+      var pair = parts[i].split('=');
+      if (pair.length < 2 || pair[0] !== 'path') continue;
+      try {
+        path = decodeURIComponent(pair.slice(1).join('=').replace(/\+/g, ' '));
+      } catch (e) { path = ''; }
+      break;
+    }
+    var clean = String(path || location.pathname).split('#')[0].split('?')[0];
+    var segments = clean.split('/').filter(Boolean);
+    var match = segments.length >= 2 ? /^(.+)-(\d+)$/.exec(segments[1]) : null;
+    var isTitle = segments.length >= 2 && segments[0] === 'catalog' &&
+      match !== null && parseInt(match[2], 10) > 0;
+    document.documentElement.setAttribute(
+      'data-catalog-route', isTitle ? 'title' : 'hub'
+    );
+  })();
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600&family=Manrope:wght@400;500;600;700;800&family=Unbounded:wght@500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../styles.css">
 <link rel="stylesheet" href="catalog.css">
+<noscript><style>.title-page { display: none; }</style></noscript>
 <link rel="icon" type="image/png" href="../assets/favicon.png">
 </head>
 <body data-page="catalog">
@@ -86,6 +114,560 @@
 </header>
 
 <main id="main">
+  <section class="catalog-hub" id="catalog-hub">
+    <!-- Prerendered hub: the 400 most-voted rows from
+         catalog/data/titles-*.json, A-Z. Static by design (no JavaScript
+         needed); generated entries sit between the markers. -->
+    <!-- hub:start -->
+    <div class="shell">
+      <div class="catalog-hub__intro">
+        <p class="kicker">Каталог</p>
+        <h1>Аниме и дунхуа в Aniplace</h1>
+        <p>Aniplace собирает аниме и дунхуа в одном каталоге: у каждого тайтла есть обложка, описание, жанры, рейтинг и список серий. Ниже — 400 самых популярных тайтлов по голосам зрителей, по алфавиту. Каждая ссылка открывает карточку на сайте, а полный каталог живёт в приложении для Android.</p>
+        <div class="catalog-hub__actions">
+          <a class="btn btn--primary" href="/install.html">Установить Aniplace</a>
+          <a class="btn btn--ghost" href="/">О приложении</a>
+        </div>
+      </div>
+      <section class="catalog-hub__group">
+        <h2>А</h2>
+        <ul class="catalog-hub__list">
+          <li><a href="/catalog/avatar-korolya-9395">Аватар короля</a></li>
+          <li><a href="/catalog/avatar-legenda-ob-aange-22721">Аватар: Легенда об Аанге</a></li>
+          <li><a href="/catalog/agent-vremeni-13636">Агент времени</a></li>
+          <li><a href="/catalog/adskiy-ray-15275">Адский рай</a></li>
+          <li><a href="/catalog/adskiy-ray-2-19077">Адский рай 2</a></li>
+          <li><a href="/catalog/adskiy-uroven-khardkornyy-geymer-na-samoy-vysokoy-slozhnosti-v-drugom-mi-20878">Адский уровень: Хардкорный геймер на самой высокой сложности в другом мире</a></li>
+          <li><a href="/catalog/alya-inogda-koketnichaet-so-mnoy-po-russki-18724">Аля иногда кокетничает со мной по-русски</a></li>
+          <li><a href="/catalog/angel-krovoprolitiya-10357">Ангел кровопролития</a></li>
+          <li><a href="/catalog/angel-po-sosedstvu-17251">Ангел по соседству</a></li>
+          <li><a href="/catalog/angel-po-sosedstvu-2-19486">Ангел по соседству 2</a></li>
+          <li><a href="/catalog/angelskie-ritmy-3413">Ангельские ритмы!</a></li>
+          <li><a href="/catalog/apokalipsis-minogry-pokorenie-drugogo-mira-nachinaetsya-s-razrushennoy-t-20282">Апокалипсис Миногры: Покорение другого мира начинается с разрушенной цивилизации</a></li>
+          <li><a href="/catalog/arifureta-silneyshiy-remeslennik-v-mire-10707">Арифурэта: Сильнейший ремесленник в мире</a></li>
+          <li><a href="/catalog/arifureta-silneyshiy-remeslennik-v-mire-2-12305">Арифурэта: Сильнейший ремесленник в мире 2</a></li>
+          <li><a href="/catalog/arifureta-silneyshiy-remeslennik-v-mire-3-18041">Арифурэта: Сильнейший ремесленник в мире 3</a></li>
+          <li><a href="/catalog/ataka-titanov-5558">Атака титанов</a></li>
+          <li><a href="/catalog/ataka-titanov-2-7142">Атака титанов 2</a></li>
+          <li><a href="/catalog/ataka-titanov-3-10285">Атака титанов 3</a></li>
+          <li><a href="/catalog/ataka-titanov-3-chast-2-11446">Атака титанов 3 | Часть 2</a></li>
+          <li><a href="/catalog/ataka-titanov-final-12102">Атака титанов: Финал</a></li>
+          <li><a href="/catalog/ataka-titanov-final-chast-2-16582">Атака титанов: Финал | Часть 2</a></li>
+          <li><a href="/catalog/ataka-titanov-final-zaklyuchitelnaya-glava-17495">Атака титанов: Финал – Заключительная глава</a></li>
+          <li><a href="/catalog/atele-koldovskikh-kolpakov-17504">Ателье колдовских колпаков</a></li>
+        </ul>
+      </section>
+      <section class="catalog-hub__group">
+        <h2>Б</h2>
+        <ul class="catalog-hub__list">
+          <li><a href="/catalog/basketbol-kuroko-4909">Баскетбол Куроко</a></li>
+          <li><a href="/catalog/basketbol-kuroko-2-5653">Баскетбол Куроко 2</a></li>
+          <li><a href="/catalog/basketbol-kuroko-3-6942">Баскетбол Куроко 3</a></li>
+          <li><a href="/catalog/basnya-19105">Басня</a></li>
+          <li><a href="/catalog/bashnya-boga-12186">Башня Бога</a></li>
+          <li><a href="/catalog/bashnya-boga-2-17896">Башня Бога 2</a></li>
+          <li><a href="/catalog/bezdomnyy-bog-6265">Бездомный Бог</a></li>
+          <li><a href="/catalog/bezdomnyy-bog-aragoto-8122">Бездомный Бог: Арагото</a></li>
+          <li><a href="/catalog/bezumnyy-azart-23667">Безумный азарт</a></li>
+          <li><a href="/catalog/bezumnyy-azart-2-10788">Безумный азарт 2</a></li>
+          <li><a href="/catalog/berserk-22">Берсерк</a></li>
+          <li><a href="/catalog/besklassovyy-geroy-da-mne-vse-ravno-ne-nuzhny-eti-vashi-umeniya-19482">Бесклассовый герой: Да мне всё равно не нужны эти ваши умения</a></li>
+          <li><a href="/catalog/blagoukhayushchiy-tsvetok-rastsvetaet-s-dostoinstvom-20601">Благоухающий цветок расцветает с достоинством</a></li>
+          <li><a href="/catalog/blich-214">Блич</a></li>
+          <li><a href="/catalog/blich-tysyacheletnyaya-krovavaya-voyna-12634">Блич: Тысячелетняя кровавая война</a></li>
+          <li><a href="/catalog/boginya-blagoslovlyaet-etot-prekrasnyy-mir-8207">Богиня благословляет этот прекрасный мир</a></li>
+          <li><a href="/catalog/boginya-blagoslovlyaet-etot-prekrasnyy-mir-2-8951">Богиня благословляет этот прекрасный мир 2</a></li>
+          <li><a href="/catalog/boginya-blagoslovlyaet-etot-prekrasnyy-mir-3-16858">Богиня благословляет этот прекрасный мир 3</a></li>
+          <li><a href="/catalog/boginya-blagoslovlyaet-etot-prekrasnyy-mir-bagrovaya-legenda-11235">Богиня благословляет этот прекрасный мир: Багровая легенда</a></li>
+          <li><a href="/catalog/bolshe-chem-para-menshe-chem-lyubovniki-17142">Больше, чем пара, меньше, чем любовники</a></li>
+        </ul>
+      </section>
+      <section class="catalog-hub__group">
+        <h2>В</h2>
+        <ul class="catalog-hub__list">
+          <li><a href="/catalog/v-drugom-mire-so-smartfonom-10014">В другом мире со смартфоном</a></li>
+          <li><a href="/catalog/v-les-gde-mertsayut-svetlyachki-4593">В лес, где мерцают светлячки</a></li>
+          <li><a href="/catalog/vayolet-evergarden-9145">Вайолет Эвергарден</a></li>
+          <li><a href="/catalog/vayolet-evergarden-film-11199">Вайолет Эвергарден — Фильм</a></li>
+          <li><a href="/catalog/van-pis-22735">Ван-Пис</a></li>
+          <li><a href="/catalog/vanpanchmen-8021">Ванпанчмен</a></li>
+          <li><a href="/catalog/vanpanchmen-2-9474">Ванпанчмен 2</a></li>
+          <li><a href="/catalog/vanpanchmen-3-17961">Ванпанчмен 3</a></li>
+          <li><a href="/catalog/vedmina-sluzhba-dostavki-421">Ведьмина служба доставки</a></li>
+          <li><a href="/catalog/velikaya-nebesnaya-stena-18188">Великая небесная стена</a></li>
+          <li><a href="/catalog/velikiy-iz-brodyachikh-psov-8455">Великий из бродячих псов</a></li>
+          <li><a href="/catalog/vermeyl-v-zolotom-17377">Вермейл в золотом</a></li>
+          <li><a href="/catalog/veselaya-zashchita-vladeniy-bespechnogo-lorda-prevrashchenie-bezymyannoy-21369">Весёлая защита владений беспечного лорда: Превращение безымянной деревни в неприступную крепость с помощью производственной магии</a></li>
+          <li><a href="/catalog/vetrolom-18799">Ветролом</a></li>
+          <li><a href="/catalog/vnuk-mudretsa-10489">Внук мудреца</a></li>
+          <li><a href="/catalog/voennaya-khronika-malenkoy-devochki-8831">Военная хроника маленькой девочки</a></li>
+          <li><a href="/catalog/voleybol-6277">Волейбол!!</a></li>
+          <li><a href="/catalog/voleybol-2-7592">Волейбол!! 2</a></li>
+          <li><a href="/catalog/voleybol-3-8949">Волейбол!! 3</a></li>
+          <li><a href="/catalog/volchitsa-i-pryanosti-2151">Волчица и пряности</a></li>
+          <li><a href="/catalog/volchitsa-i-pryanosti-2-3044">Волчица и пряности 2</a></li>
+          <li><a href="/catalog/vosemdesyat-shest-12626">Восемьдесят шесть</a></li>
+          <li><a href="/catalog/vosemdesyat-shest-2-16575">Восемьдесят шесть 2</a></li>
+          <li><a href="/catalog/voskhozhdenie-v-teni-16492">Восхождение в тени!</a></li>
+          <li><a href="/catalog/voskhozhdenie-v-teni-2-18671">Восхождение в тени! 2</a></li>
+          <li><a href="/catalog/voskhozhdenie-geroya-shchita-10291">Восхождение героя щита</a></li>
+          <li><a href="/catalog/voskhozhdenie-geroya-shchita-2-12236">Восхождение героя щита 2</a></li>
+          <li><a href="/catalog/voskhozhdenie-geroya-shchita-3-12237">Восхождение героя щита 3</a></li>
+          <li><a href="/catalog/voskhozhdenie-geroya-shchita-4-19837">Восхождение героя щита 4</a></li>
+          <li><a href="/catalog/vrata-shteyna-4202">Врата Штейна</a></li>
+          <li><a href="/catalog/vrata-shteyna-0-8118">Врата Штейна 0</a></li>
+          <li><a href="/catalog/vrata-tam-byutsya-nashi-voiny-7593">Врата: Там бьются наши воины</a></li>
+          <li><a href="/catalog/vrata-tam-byutsya-nashi-voiny-chast-2-8521">Врата: Там бьются наши воины: Часть 2</a></li>
+        </ul>
+      </section>
+      <section class="catalog-hub__group">
+        <h2>Г</h2>
+        <ul class="catalog-hub__list">
+          <li><a href="/catalog/gachiakuta-20256">Гачиакута</a></li>
+          <li><a href="/catalog/genialnyy-tselitel-kotoryy-istselyal-v-odno-mgnovenie-no-byl-izgnan-kak-19973">Гениальный целитель, который исцелял в одно мгновение, но был изгнан как бесполезный, теперь наслаждается жизнью в качестве тёмного целителя</a></li>
+          <li><a href="/catalog/geroy-ratsional-perestraivaet-korolevstvo-12697">Герой-рационал перестраивает королевство</a></li>
+          <li><a href="/catalog/geroy-ratsional-perestraivaet-korolevstvo-2-16991">Герой-рационал перестраивает королевство 2</a></li>
+          <li><a href="/catalog/gorod-v-kotorom-menya-net-8310">Город, в котором меня нет</a></li>
+          <li><a href="/catalog/gospozha-kaguya-v-lyubvi-kak-na-voyne-11208">Госпожа Кагуя: в любви как на войне</a></li>
+          <li><a href="/catalog/gospozha-kaguya-v-lyubvi-kak-na-voyne-2-12326">Госпожа Кагуя: В любви как на войне 2</a></li>
+          <li><a href="/catalog/gospozha-kaguya-v-lyubvi-kak-na-voyne-3-13323">Госпожа Кагуя: В любви как на войне 3</a></li>
+          <li><a href="/catalog/gospozha-kaguya-v-lyubvi-kak-na-voyne-pervyy-potseluy-nikogda-ne-zakanch-17749">Госпожа Кагуя: В любви как на войне — Первый поцелуй никогда не заканчивается</a></li>
+          <li><a href="/catalog/grimgar-iz-pepla-i-illyuziy-8609">Гримгар из пепла и иллюзий</a></li>
+          <li><a href="/catalog/gurren-lagann-1528">Гуррен-Лаганн</a></li>
+        </ul>
+      </section>
+      <section class="catalog-hub__group">
+        <h2>Д</h2>
+        <ul class="catalog-hub__list">
+          <li><a href="/catalog/da-ya-pauk-i-chto-11196">Да, я паук, и что?</a></li>
+          <li><a href="/catalog/dalekiy-paladin-16631">Далёкий паладин</a></li>
+          <li><a href="/catalog/dandadan-19658">Дандадан</a></li>
+          <li><a href="/catalog/dandadan-2-20920">Дандадан 2</a></li>
+          <li><a href="/catalog/devushka-na-chas-12416">Девушка на час</a></li>
+          <li><a href="/catalog/demony-starshey-shkoly-4868">Демоны старшей школы</a></li>
+          <li><a href="/catalog/demony-starshey-shkoly-2-5409">Демоны старшей школы 2</a></li>
+          <li><a href="/catalog/diskvalifitsirovan-po-zhizni-17807">Дисквалифицирован по жизни</a></li>
+          <li><a href="/catalog/ditya-pogody-11594">Дитя погоды</a></li>
+          <li><a href="/catalog/ditya-chudovishcha-7572">Дитя чудовища</a></li>
+          <li><a href="/catalog/dlya-tebya-bessmertnyy-12483">Для тебя, Бессмертный</a></li>
+          <li><a href="/catalog/dlya-tebya-bessmertnyy-2-16931">Для тебя, Бессмертный 2</a></li>
+          <li><a href="/catalog/dnevnik-budushchego-4658">Дневник будущего</a></li>
+          <li><a href="/catalog/dni-sakamoto-20200">Дни Сакамото</a></li>
+          <li><a href="/catalog/doblest-rytsarya-neudachnika-8026">Доблесть рыцаря-неудачника</a></li>
+          <li><a href="/catalog/dobro-pozhalovat-v-klass-prevoskhodstva-10180">Добро пожаловать в класс превосходства</a></li>
+          <li><a href="/catalog/dobro-pozhalovat-v-klass-prevoskhodstva-2-17334">Добро пожаловать в класс превосходства 2</a></li>
+          <li><a href="/catalog/dobro-pozhalovat-v-klass-prevoskhodstva-3-17364">Добро пожаловать в класс превосходства 3</a></li>
+          <li><a href="/catalog/dobro-pozhalovat-v-klass-prevoskhodstva-4-20535">Добро пожаловать в класс превосходства 4</a></li>
+          <li><a href="/catalog/doktor-stoun-11528">Доктор Стоун</a></li>
+          <li><a href="/catalog/doktor-stoun-kamennye-voyny-12423">Доктор Стоун: Каменные войны</a></li>
+          <li><a href="/catalog/doktor-stoun-nauchnoe-budushchee-19743">Доктор Стоун: Научное будущее</a></li>
+          <li><a href="/catalog/doktor-stoun-nauchnoe-budushchee-chast-3-21836">Доктор Стоун: Научное будущее | Часть 3</a></li>
+          <li><a href="/catalog/doktor-stoun-nauchnoe-budushchee-chast-2-21301">Доктор Стоун: Научное будущее. Часть 2</a></li>
+          <li><a href="/catalog/doktor-stoun-novyy-mir-16569">Доктор Стоун: Новый мир</a></li>
+          <li><a href="/catalog/doktor-stoun-novyy-mir-chast-2-19016">Доктор Стоун: Новый мир | Часть 2</a></li>
+          <li><a href="/catalog/doktor-stoun-ryusuy-17214">Доктор Стоун: Рюсуй</a></li>
+          <li><a href="/catalog/domekano-11194">Домекано</a></li>
+          <li><a href="/catalog/dororo-10983">Дороро</a></li>
+          <li><a href="/catalog/dorokhedoro-11512">Дорохедоро</a></li>
+          <li><a href="/catalog/drakon-gornichnaya-gospozhi-kobayasi-9082">Дракон-горничная госпожи Кобаяси</a></li>
+          <li><a href="/catalog/drugoy-mir-ne-mozhet-protivostoyat-sile-mgnovennoy-smerti-18304">Другой мир не может противостоять силе мгновенной смерти</a></li>
+        </ul>
+      </section>
+      <section class="catalog-hub__group">
+        <h2>Е</h2>
+        <ul class="catalog-hub__list">
+          <li><a href="/catalog/evangelion-19">Евангелион</a></li>
+          <li><a href="/catalog/evangelion-konets-evangeliona-21">Евангелион: Конец Евангелиона</a></li>
+          <li><a href="/catalog/esli-budesh-ne-zanyat-spasesh-menya-ot-apokalipsisa-9201">Если будешь не занят, спасёшь меня от апокалипсиса?</a></li>
+        </ul>
+      </section>
+      <section class="catalog-hub__group">
+        <h2>Ж</h2>
+        <ul class="catalog-hub__list">
+          <li><a href="/catalog/zhizn-sorokaletnego-muzhchiny-v-drugom-mire-20466">Жизнь сорокалетнего мужчины в другом мире</a></li>
+          <li><a href="/catalog/zhoze-tigr-i-ryba-12398">Жозе, тигр и рыба</a></li>
+        </ul>
+      </section>
+      <section class="catalog-hub__group">
+        <h2>З</h2>
+        <ul class="catalog-hub__list">
+          <li><a href="/catalog/za-granyu-5885">За гранью</a></li>
+          <li><a href="/catalog/zabotlivaya-800-letnyaya-zhena-11560">Заботливая 800-летняя жена!</a></li>
+          <li><a href="/catalog/zvezdnoe-ditya-17693">Звёздное дитя</a></li>
+          <li><a href="/catalog/zvezdnoe-ditya-2-19067">Звёздное дитя 2</a></li>
+          <li><a href="/catalog/zvezdnoe-ditya-3-20712">Звёздное дитя 3</a></li>
+          <li><a href="/catalog/zlodeyka-devyanosto-devyatogo-urovnya-ya-boss-no-ne-korol-demonov-18763">Злодейка девяносто девятого уровня: «Я босс, но не король демонов»</a></li>
+          <li><a href="/catalog/zlodeyka-naslazhdaetsya-svoey-sedmoy-zhiznyu-v-kachestve-svobodolyubivoy-19260">Злодейка наслаждается своей седьмой жизнью в качестве свободолюбивой невесты во вражеской стране</a></li>
+          <li><a href="/catalog/zolotaya-pora-5834">Золотая пора</a></li>
+          <li><a href="/catalog/zombiapokalipsis-i-spisok-iz-100-del-chto-ya-vypolnyu-pered-smertyu-18493">Зомбиапокалипсис и список из 100 дел, что я выполню перед смертью</a></li>
+        </ul>
+      </section>
+      <section class="catalog-hub__group">
+        <h2>И</h2>
+        <ul class="catalog-hub__list">
+          <li><a href="/catalog/igra-druzey-17082">Игра друзей</a></li>
+          <li><a href="/catalog/iz-mechtatelya-v-realista-18256">Из мечтателя в реалиста</a></li>
+          <li><a href="/catalog/inaya-4812">Иная</a></li>
+          <li><a href="/catalog/istoriya-o-perekure-za-supermarketom-21594">История о перекуре за супермаркетом</a></li>
+        </ul>
+      </section>
+      <section class="catalog-hub__group">
+        <h2>К</h2>
+        <ul class="catalog-hub__list">
+          <li><a href="/catalog/kabaneri-zheleznoy-kreposti-7538">Кабанэри железной крепости</a></li>
+          <li><a href="/catalog/kaydzyu-nomer-vosem-17870">Кайдзю номер восемь</a></li>
+          <li><a href="/catalog/kaydzyu-nomer-vosem-2-20311">Кайдзю номер восемь 2</a></li>
+          <li><a href="/catalog/kak-i-ozhidal-moya-shkolnaya-romanticheskaya-zhizn-ne-udalas-5337">Как и ожидал, моя школьная романтическая жизнь не удалась</a></li>
+          <li><a href="/catalog/kak-i-ozhidal-moya-shkolnaya-romanticheskaya-zhizn-ne-udalas-2-6862">Как и ожидал, моя школьная романтическая жизнь не удалась 2</a></li>
+          <li><a href="/catalog/kak-i-ozhidal-moya-shkolnaya-romanticheskaya-zhizn-ne-udalas-3-11949">Как и ожидал, моя школьная романтическая жизнь не удалась 3</a></li>
+          <li><a href="/catalog/kiberpank-begushchie-po-krayu-12854">Киберпанк: Бегущие по краю</a></li>
+          <li><a href="/catalog/kiznayver-8593">Кизнайвер</a></li>
+          <li><a href="/catalog/klass-ubiyts-7003">Класс убийц</a></li>
+          <li><a href="/catalog/klass-ubiyts-2-8152">Класс убийц 2</a></li>
+          <li><a href="/catalog/klevatess-korol-demonicheskikh-zverey-mladenets-i-geroy-nezhit-20326">Клеватесс: Король демонических зверей, младенец и герой-нежить</a></li>
+          <li><a href="/catalog/klinok-rassekayushchiy-demonov-11209">Клинок, рассекающий демонов</a></li>
+          <li><a href="/catalog/klinok-rassekayushchiy-demonov-beskonechnyy-zamok-20321">Клинок, рассекающий демонов: Бесконечный замок</a></li>
+          <li><a href="/catalog/klinok-rassekayushchiy-demonov-beskonechnyy-poezd-16990">Клинок, рассекающий демонов: Бесконечный поезд</a></li>
+          <li><a href="/catalog/klinok-rassekayushchiy-demonov-beskonechnyy-poezd-film-12280">Клинок, рассекающий демонов: Бесконечный поезд — Фильм</a></li>
+          <li><a href="/catalog/klinok-rassekayushchiy-demonov-derevnya-kuznetsov-17317">Клинок, рассекающий демонов: Деревня кузнецов</a></li>
+          <li><a href="/catalog/klinok-rassekayushchiy-demonov-kvartal-krasnykh-fonarey-16089">Клинок, рассекающий демонов: Квартал красных фонарей</a></li>
+          <li><a href="/catalog/klinok-rassekayushchiy-demonov-trenirovka-stolpov-19030">Клинок, рассекающий демонов: Тренировка столпов</a></li>
+          <li><a href="/catalog/kovboy-bibop-1">Ковбой Бибоп</a></li>
+          <li><a href="/catalog/kod-giass-vosstanie-lelusha-1215">Код Гиасс: Восстание Лелуша</a></li>
+          <li><a href="/catalog/kod-giass-vosstanie-lelusha-2-2118">Код Гиасс: Восстание Лелуша 2</a></li>
+          <li><a href="/catalog/kombatanty-budut-vyslany-12625">Комбатанты будут высланы!</a></li>
+          <li><a href="/catalog/koshechka-iz-sakuraso-5227">Кошечка из Сакурасо</a></li>
+          <li><a href="/catalog/krutoy-uchitel-onidzuka-194">Крутой учитель Онидзука</a></li>
+          <li><a href="/catalog/kulinarnye-poedinki-somy-7452">Кулинарные поединки Сомы</a></li>
+          <li><a href="/catalog/kulinarnye-skitaniya-v-parallelnom-mire-18208">Кулинарные скитания в параллельном мире</a></li>
+          <li><a href="/catalog/kulinarnye-skitaniya-v-parallelnom-mire-2-19547">Кулинарные скитания в параллельном мире 2</a></li>
+          <li><a href="/catalog/keyon-3133">Кэйон!</a></li>
+        </ul>
+      </section>
+      <section class="catalog-hub__group">
+        <h2>Л</h2>
+        <ul class="catalog-hub__list">
+          <li><a href="/catalog/lazar-19137">Лазарь</a></li>
+          <li><a href="/catalog/letnee-vremya-23859">Летнее время</a></li>
+          <li><a href="/catalog/lunnoe-puteshestvie-privedet-k-novomu-miru-13275">Лунное путешествие приведёт к новому миру</a></li>
+          <li><a href="/catalog/lunnoe-puteshestvie-privedet-k-novomu-miru-2-16979">Лунное путешествие приведёт к новому миру 2</a></li>
+          <li><a href="/catalog/luchshiy-v-mire-assasin-pererodivshiysya-v-drugom-mire-kak-aristokrat-16091">Лучший в мире ассасин, переродившийся в другом мире как аристократ</a></li>
+        </ul>
+      </section>
+      <section class="catalog-hub__group">
+        <h2>М</h2>
+        <ul class="catalog-hub__list">
+          <li><a href="/catalog/mag-vody-tsentralnye-provintsii-21019">Маг воды: Центральные провинции</a></li>
+          <li><a href="/catalog/magicheskaya-bitva-12378">Магическая битва</a></li>
+          <li><a href="/catalog/magicheskaya-bitva-0-16573">Магическая битва 0</a></li>
+          <li><a href="/catalog/magicheskaya-bitva-2-17312">Магическая битва 2</a></li>
+          <li><a href="/catalog/magicheskaya-bitva-smertelnaya-migratsiya-19766">Магическая битва: Смертельная миграция</a></li>
+          <li><a href="/catalog/magiya-i-muskuly-17753">Магия и мускулы</a></li>
+          <li><a href="/catalog/magiya-i-muskuly-2-19073">Магия и мускулы 2</a></li>
+          <li><a href="/catalog/mastera-mecha-onlayn-4904">Мастера Меча Онлайн</a></li>
+          <li><a href="/catalog/mastera-mecha-onlayn-2-6460">Мастера Меча Онлайн 2</a></li>
+          <li><a href="/catalog/mastera-mecha-onlayn-alisizatsiya-10515">Мастера Меча Онлайн: Алисизация</a></li>
+          <li><a href="/catalog/mastera-mecha-onlayn-alisizatsiya-voyna-v-podmire-11974">Мастера Меча Онлайн: Алисизация - Война в Подмирье</a></li>
+          <li><a href="/catalog/mastera-mecha-onlayn-alisizatsiya-voyna-v-podmire-2-12313">Мастера Меча Онлайн: Алисизация - Война в Подмирье 2</a></li>
+          <li><a href="/catalog/mastera-mecha-onlayn-poryadkovyy-rang-8583">Мастера Меча Онлайн: Порядковый ранг</a></li>
+          <li><a href="/catalog/mastera-na-vse-ruki-vygnali-iz-otryada-geroev-21217">Мастера на все руки выгнали из отряда героев</a></li>
+          <li><a href="/catalog/melankholiya-kharukhi-sudzumii-659">Меланхолия Харухи Судзумии</a></li>
+          <li><a href="/catalog/menya-vygnali-iz-gildii-geroev-potomu-chto-ya-byl-plokhim-kompanonom-poe-13613">Меня выгнали из гильдии героев, потому что я был плохим компаньоном, поэтому я решил неспешно жить в глуши</a></li>
+          <li><a href="/catalog/mest-masamune-kuna-9193">Месть Масамунэ-куна</a></li>
+          <li><a href="/catalog/mech-i-zhezl-vistorii-19885">Меч и жезл Вистории</a></li>
+          <li><a href="/catalog/mech-i-zhezl-vistorii-2-20680">Меч и жезл Вистории 2</a></li>
+          <li><a href="/catalog/milyy-vo-frankse-10311">Милый во Франксе</a></li>
+          <li><a href="/catalog/mir-otome-igr-eto-tyazhelyy-mir-dlya-mobov-17159">Мир отомэ-игр — это тяжёлый мир для мобов</a></li>
+          <li><a href="/catalog/mificheskiy-dukh-khroniki-13718">Мифический дух: Хроники</a></li>
+          <li><a href="/catalog/mob-psikho-100-8696">Моб Психо 100</a></li>
+          <li><a href="/catalog/mob-psikho-100-2-10979">Моб Психо 100 2</a></li>
+          <li><a href="/catalog/mob-psikho-100-3-17047">Моб Психо 100 3</a></li>
+          <li><a href="/catalog/mozhet-li-sushchestvovat-druzhba-mezhdu-muzhchinoy-i-zhenshchinoy-net-et-17931">Может ли существовать дружба между мужчиной и женщиной? (Нет, это не так!)</a></li>
+          <li><a href="/catalog/mozhet-ya-vstrechu-tebya-v-podzemele-7446">Может, я встречу тебя в подземелье?</a></li>
+          <li><a href="/catalog/mozhet-ya-vstrechu-tebya-v-podzemele-2-10903">Может, я встречу тебя в подземелье? 2</a></li>
+          <li><a href="/catalog/mozhet-ya-vstrechu-tebya-v-podzemele-3-12278">Может, я встречу тебя в подземелье? 3</a></li>
+          <li><a href="/catalog/mozhet-ya-vstrechu-tebya-v-podzemele-4-15660">Может, я встречу тебя в подземелье? 4</a></li>
+          <li><a href="/catalog/mozhet-ya-vstrechu-tebya-v-podzemele-4-chast-2-18098">Может, я встречу тебя в подземелье? 4 | Часть 2</a></li>
+          <li><a href="/catalog/mozhet-ya-vstrechu-tebya-v-podzemele-5-19560">Может, я встречу тебя в подземелье? 5</a></li>
+          <li><a href="/catalog/moy-sosed-totoro-431">Мой сосед Тоторо</a></li>
+          <li><a href="/catalog/moy-status-ubiytsy-ochevidno-prevoskhodit-geroyskiy-21173">Мой статус убийцы очевидно превосходит геройский</a></li>
+          <li><a href="/catalog/molchalivaya-vedma-tayna-molchalivoy-kolduni-20435">Молчаливая ведьма: Тайна молчаливой колдуньи</a></li>
+          <li><a href="/catalog/monolog-farmatsevta-18640">Монолог фармацевта</a></li>
+          <li><a href="/catalog/monolog-farmatsevta-2-20038">Монолог фармацевта 2</a></li>
+          <li><a href="/catalog/monstr-10">Монстр</a></li>
+          <li><a href="/catalog/moya-geroyskaya-akademiya-8638">Моя геройская академия</a></li>
+          <li><a href="/catalog/moya-geroyskaya-akademiya-2-9192">Моя геройская академия 2</a></li>
+          <li><a href="/catalog/moya-geroyskaya-akademiya-3-10509">Моя геройская академия 3</a></li>
+          <li><a href="/catalog/moya-geroyskaya-akademiya-4-11397">Моя геройская академия 4</a></li>
+          <li><a href="/catalog/moya-geroyskaya-akademiya-5-12672">Моя геройская академия 5</a></li>
+          <li><a href="/catalog/moya-geroyskaya-akademiya-6-16988">Моя геройская академия 6</a></li>
+          <li><a href="/catalog/moya-geroyskaya-akademiya-8-20727">Моя геройская академия 8</a></li>
+          <li><a href="/catalog/moya-devushka-ne-prosto-milashka-14622">Моя девушка не просто милашка</a></li>
+          <li><a href="/catalog/moya-lyubov-999-urovnya-k-yamade-18106">Моя любовь 999 уровня к Ямаде</a></li>
+        </ul>
+      </section>
+      <section class="catalog-hub__group">
+        <h2>Н</h2>
+        <ul class="catalog-hub__list">
+          <li><a href="/catalog/napadenie-odinochki-na-inoy-mir-19833">Нападение одиночки на иной мир</a></li>
+          <li><a href="/catalog/naruto-22734">Наруто</a></li>
+          <li><a href="/catalog/naruto-uragannye-khroniki-1325">Наруто: Ураганные хроники</a></li>
+          <li><a href="/catalog/nachalo-posle-kontsa-20737">Начало после конца</a></li>
+          <li><a href="/catalog/ne-izdevaysya-nagatoro-12876">Не издевайся, Нагаторо</a></li>
+          <li><a href="/catalog/neveroyatnoe-priklyuchenie-dzhodzho-kamennyy-okean-16607">Невероятное приключение ДжоДжо: Каменный океан</a></li>
+          <li><a href="/catalog/neveroyatnye-priklyucheniya-dzhodzho-5327">Невероятные приключения ДжоДжо</a></li>
+          <li><a href="/catalog/neveroyatnye-priklyucheniya-dzhodzho-zolotoy-veter-11202">Невероятные приключения ДжоДжо: Золотой ветер</a></li>
+          <li><a href="/catalog/neveroyatnye-priklyucheniya-dzhodzho-nesokrushimyy-almaz-8633">Невероятные приключения ДжоДжо: Несокрушимый алмаз</a></li>
+          <li><a href="/catalog/neveroyatnye-priklyucheniya-dzhodzho-rytsari-zvezdnoy-pyli-6304">Невероятные приключения ДжоДжо: Рыцари звёздной пыли</a></li>
+          <li><a href="/catalog/neveroyatnye-priklyucheniya-dzhodzho-rytsari-zvezdnoy-pyli-2-7189">Невероятные приключения ДжоДжо: Рыцари звёздной пыли 2</a></li>
+          <li><a href="/catalog/neveroyatnyy-novichok-srednikh-let-proshedshiy-trenirovki-na-grani-smert-18802">Невероятный новичок средних лет, прошедший тренировки на грани смерти</a></li>
+          <li><a href="/catalog/nevesta-charodeya-9913">Невеста чародея</a></li>
+          <li><a href="/catalog/nezhelanno-bessmertnyy-avantyurist-17534">Нежеланно бессмертный авантюрист</a></li>
+          <li><a href="/catalog/nezhit-i-neudacha-17941">Нежить и неудача</a></li>
+          <li><a href="/catalog/nenasytnyy-berserk-18206">Ненасытный Берсерк</a></li>
+          <li><a href="/catalog/neobyatnyy-okean-10799">Необъятный океан</a></li>
+          <li><a href="/catalog/neobyatnyy-okean-2-20682">Необъятный океан 2</a></li>
+          <li><a href="/catalog/neobyatnyy-okean-3-21819">Необъятный океан 3</a></li>
+          <li><a href="/catalog/neobyknovennyy-neudachnik-dnevnik-pererodivshegosya-kolduna-s-ranga-22189">Необыкновенный неудачник: Дневник переродившегося колдуна S-ранга</a></li>
+          <li><a href="/catalog/nepravilnyy-sposob-ispolzovaniya-istselyayushchey-magii-16909">Неправильный способ использования исцеляющей магии</a></li>
+          <li><a href="/catalog/nepriznannyy-shkoloy-vladyka-demonov-12300">Непризнанный школой владыка демонов</a></li>
+          <li><a href="/catalog/neprinuzhdennaya-zhizn-v-drugom-mire-eks-kandidata-v-geroi-okazavshegosy-19506">Непринуждённая жизнь в другом мире экс-кандидата в герои, оказавшегося читером со 2 уровня</a></li>
+          <li><a href="/catalog/neputevyy-uchenik-v-shkole-magii-6294">Непутёвый ученик в школе магии</a></li>
+          <li><a href="/catalog/net-igry-net-zhizni-23451">Нет игры — нет жизни</a></li>
+          <li><a href="/catalog/net-igry-net-zhizni-nachalo-9258">Нет игры — нет жизни: Начало</a></li>
+          <li><a href="/catalog/novye-vrata-19579">Новые врата</a></li>
+        </ul>
+      </section>
+      <section class="catalog-hub__group">
+        <h2>О</h2>
+        <ul class="catalog-hub__list">
+          <li><a href="/catalog/o-moem-pererozhdenii-v-mech-16980">О моём перерождении в меч</a></li>
+          <li><a href="/catalog/o-moem-pererozhdenii-v-sliz-10938">О моём перерождении в слизь</a></li>
+          <li><a href="/catalog/o-moem-pererozhdenii-v-sliz-2-11950">О моём перерождении в слизь 2</a></li>
+          <li><a href="/catalog/o-moem-pererozhdenii-v-sliz-2-chast-2-12641">О моём перерождении в слизь 2 | Часть 2</a></li>
+          <li><a href="/catalog/o-moem-pererozhdenii-v-sliz-3-18235">О моём перерождении в слизь 3</a></li>
+          <li><a href="/catalog/o-moem-pererozhdenii-v-sliz-4-20674">О моём перерождении в слизь 4</a></li>
+          <li><a href="/catalog/o-moem-pererozhdenii-v-sliz-alye-uzy-16978">О моём перерождении в слизь: Алые узы</a></li>
+          <li><a href="/catalog/obeshchannyy-neverlend-11095">Обещанный Неверленд</a></li>
+          <li><a href="/catalog/obeshchannyy-neverlend-2-11978">Обещанный Неверленд 2</a></li>
+          <li><a href="/catalog/odinokiy-roker-16189">Одинокий рокер!</a></li>
+          <li><a href="/catalog/odnazhdy-ya-stanu-velichayshim-alkhimikom-20148">Однажды я стану величайшим алхимиком?</a></li>
+          <li><a href="/catalog/osvobodite-etu-vedmu-22002">Освободите эту ведьму</a></li>
+          <li><a href="/catalog/okh-uzh-etot-ekstrasens-sayki-kusuo-9104">Ох уж этот экстрасенс Сайки Кусуо!</a></li>
+          <li><a href="/catalog/ochen-priyatno-bog-5326">Очень приятно, Бог</a></li>
+        </ul>
+      </section>
+      <section class="catalog-hub__group">
+        <h2>П</h2>
+        <ul class="catalog-hub__list">
+          <li><a href="/catalog/parad-smerti-7460">Парад смерти</a></li>
+          <li><a href="/catalog/parazit-uchenie-o-zhizni-6581">Паразит - Учение о жизни</a></li>
+          <li><a href="/catalog/pervorodnyy-grekh-takopi-20889">Первородный грех Такопи</a></li>
+          <li><a href="/catalog/pererozhdenie-v-aristokrata-so-sposobnostyu-analiza-18911">Перерождение в аристократа со способностью анализа</a></li>
+          <li><a href="/catalog/pererozhdenie-dyadi-16772">Перерождение Дяди</a></li>
+          <li><a href="/catalog/pererozhdenie-silneyshego-ekzortsista-v-drugom-mire-17295">Перерождение сильнейшего экзорциста в другом мире</a></li>
+          <li><a href="/catalog/pererozhdenie-monstr-19418">Перерождение: Монстр</a></li>
+          <li><a href="/catalog/perestanu-byt-geroem-17048">Перестану быть героем</a></li>
+          <li><a href="/catalog/pesn-nochnykh-sov-17113">Песнь ночных сов</a></li>
+          <li><a href="/catalog/pesn-nochnykh-sov-2-19987">Песнь ночных сов 2</a></li>
+          <li><a href="/catalog/piraty-chernoy-laguny-692">Пираты «Чёрной лагуны»</a></li>
+          <li><a href="/catalog/piraty-chernoy-laguny-vtoroy-zalp-1173">Пираты «Чёрной лагуны»: Второй залп</a></li>
+          <li><a href="/catalog/plamennaya-brigada-pozharnykh-11514">Пламенная бригада пожарных</a></li>
+          <li><a href="/catalog/plamennaya-brigada-pozharnykh-2-12463">Пламенная бригада пожарных 2</a></li>
+          <li><a href="/catalog/plastikovye-vospominaniya-7369">Пластиковые воспоминания</a></li>
+          <li><a href="/catalog/plachushchiy-prizrak-na-pensii-19910">Плачущий призрак на пенсии</a></li>
+          <li><a href="/catalog/povelitel-7813">Повелитель</a></li>
+          <li><a href="/catalog/povelitel-2-9919">Повелитель 2</a></li>
+          <li><a href="/catalog/povelitel-3-11057">Повелитель 3</a></li>
+          <li><a href="/catalog/povelitel-4-16669">Повелитель 4</a></li>
+          <li><a href="/catalog/povelitel-tayn-kloun-16957">Повелитель тайн: Клоун</a></li>
+          <li><a href="/catalog/povelitel-tmy-drugaya-istoriya-mira-10845">Повелитель тьмы: Другая история мира</a></li>
+          <li><a href="/catalog/povelitel-svyatoe-korolevstvo-16670">Повелитель: Святое королевство</a></li>
+          <li><a href="/catalog/povsednevnaya-zhizn-bessmertnogo-korolya-12507">Повседневная жизнь Бессмертного Короля</a></li>
+          <li><a href="/catalog/povtornaya-zhizn-7905">Повторная жизнь</a></li>
+          <li><a href="/catalog/podzemele-vkusnostey-17928">Подземелье вкусностей</a></li>
+          <li><a href="/catalog/podnyatie-urovnya-v-odinochku-17790">Поднятие уровня в одиночку</a></li>
+          <li><a href="/catalog/podnyatie-urovnya-v-odinochku-2-vosstante-iz-teni-20062">Поднятие уровня в одиночку 2: Восстаньте из тени</a></li>
+          <li><a href="/catalog/posledniy-serafim-7244">Последний Серафим</a></li>
+          <li><a href="/catalog/posledniy-serafim-bitva-v-nagoe-7599">Последний Серафим: Битва в Нагое</a></li>
+          <li><a href="/catalog/prezident-studsoveta-gornichnaya-3612">Президент студсовета - горничная!</a></li>
+          <li><a href="/catalog/prigovorennyy-byt-geroem-tyuremnye-zapisi-9004-shtrafnogo-otryada-geroev-19133">Приговорённый быть героем: Тюремные записи 9004 штрафного отряда героев</a></li>
+          <li><a href="/catalog/printsessa-mononoke-128">Принцесса Мононоке</a></li>
+          <li><a href="/catalog/printsessa-rytsar-nevesta-varvara-20698">Принцесса-рыцарь — невеста варвара</a></li>
+          <li><a href="/catalog/provozhayushchaya-v-posledniy-put-friren-18038">Провожающая в последний путь Фрирен</a></li>
+          <li><a href="/catalog/provozhayushchaya-v-posledniy-put-friren-2-20677">Провожающая в последний путь Фрирен 2</a></li>
+          <li><a href="/catalog/psikho-pass-5209">Психо-Пасс</a></li>
+          <li><a href="/catalog/pyat-nevest-23748">Пять невест</a></li>
+          <li><a href="/catalog/pyat-nevest-2-12044">Пять невест 2</a></li>
+        </ul>
+      </section>
+      <section class="catalog-hub__group">
+        <h2>Р</h2>
+        <ul class="catalog-hub__list">
+          <li><a href="/catalog/rab-spetsotryada-demonicheskogo-goroda-17124">Раб спецотряда демонического города</a></li>
+          <li><a href="/catalog/ragna-bagrovyy-17416">Рагна Багровый</a></li>
+          <li><a href="/catalog/randevu-s-zhiznyu-5422">Рандеву с жизнью</a></li>
+          <li><a href="/catalog/reinkarnatsiya-aristokrata-blagoslovennyy-s-rozhdeniya-silneyshey-siloy-20999">Реинкарнация аристократа: Благословенный с рождения сильнейшей силой</a></li>
+          <li><a href="/catalog/reinkarnatsiya-bezrabotnogo-istoriya-o-priklyucheniyakh-v-drugom-mire-11942">Реинкарнация безработного: История о приключениях в другом мире</a></li>
+          <li><a href="/catalog/reinkarnatsiya-bezrabotnogo-istoriya-o-priklyucheniyakh-v-drugom-mire-2-17363">Реинкарнация безработного: История о приключениях в другом мире 2</a></li>
+          <li><a href="/catalog/reinkarnatsiya-bezrabotnogo-istoriya-o-priklyucheniyakh-v-drugom-mire-2-19096">Реинкарнация безработного: История о приключениях в другом мире 2 | Часть 2</a></li>
+          <li><a href="/catalog/reinkarnatsiya-bezrabotnogo-istoriya-o-priklyucheniyakh-v-drugom-mire-2-19074">Реинкарнация безработного: История о приключениях в другом мире 2 — Маг-хранитель Фитц</a></li>
+          <li><a href="/catalog/reinkarnatsiya-bezrabotnogo-istoriya-o-priklyucheniyakh-v-drugom-mire-3-20322">Реинкарнация безработного: История о приключениях в другом мире 3</a></li>
+          <li><a href="/catalog/reinkarnatsiya-bezrabotnogo-istoriya-o-priklyucheniyakh-v-drugom-mire-ch-14606">Реинкарнация безработного: История о приключениях в другом мире | Часть 2</a></li>
+          <li><a href="/catalog/reinkarnatsiya-bezrabotnogo-istoriya-o-priklyucheniyakh-v-drugom-mire-er-17115">Реинкарнация безработного: История о приключениях в другом мире. Эрис — убийца гоблинов</a></li>
+          <li><a href="/catalog/rubezh-shangri-la-lyubitel-igroshlaka-brosaet-vyzov-top-igre-17803">Рубеж Шангри-Ла: Любитель игрошлака бросает вызов топ-игре</a></li>
+          <li><a href="/catalog/rubezh-shangri-la-lyubitel-igroshlaka-brosaet-vyzov-top-igre-2-20064">Рубеж Шангри-Ла: Любитель игрошлака бросает вызов топ-игре 2</a></li>
+          <li><a href="/catalog/rukovodstvo-genialnogo-printsa-po-vyzvoleniyu-strany-iz-dolgov-15655">Руководство гениального принца по вызволению страны из долгов</a></li>
+          <li><a href="/catalog/rytsar-skelet-v-inom-mire-16630">Рыцарь-скелет в ином мире</a></li>
+        </ul>
+      </section>
+      <section class="catalog-hub__group">
+        <h2>С</h2>
+        <ul class="catalog-hub__list">
+          <li><a href="/catalog/saga-o-vinlande-10984">Сага о Винланде</a></li>
+          <li><a href="/catalog/saga-o-vinlande-2-16832">Сага о Винланде 2</a></li>
+          <li><a href="/catalog/sad-izyashchnykh-slov-5623">Сад изящных слов</a></li>
+          <li><a href="/catalog/samuray-champlu-165">Самурай Чамплу</a></li>
+          <li><a href="/catalog/samyy-izvestnyy-diktor-sozdaet-samyy-velikiy-v-mire-klan-20109">Самый известный диктор создаёт самый великий в мире клан</a></li>
+          <li><a href="/catalog/satana-na-podrabotke-5453">Сатана на подработке</a></li>
+          <li><a href="/catalog/sem-smertnykh-grekhov-6843">Семь смертных грехов</a></li>
+          <li><a href="/catalog/sem-smertnykh-grekhov-vozrozhdenie-zapovedey-9663">Семь смертных грехов: Возрождение заповедей</a></li>
+          <li><a href="/catalog/semya-shpiona-17079">Семья шпиона</a></li>
+          <li><a href="/catalog/semya-shpiona-2-18370">Семья шпиона 2</a></li>
+          <li><a href="/catalog/semya-shpiona-3-20239">Семья шпиона 3</a></li>
+          <li><a href="/catalog/semya-shpiona-chast-2-17208">Семья шпиона | Часть 2</a></li>
+          <li><a href="/catalog/siniy-ekzortsist-4412">Синий экзорцист</a></li>
+          <li><a href="/catalog/sinyaya-tyurma-blyu-lok-16902">Синяя тюрьма: Блю Лок</a></li>
+          <li><a href="/catalog/sinyaya-tyurma-blyu-lok-2-18782">Синяя тюрьма: Блю Лок 2</a></li>
+          <li><a href="/catalog/skitaltsy-8414">Скитальцы</a></li>
+          <li><a href="/catalog/skuchnyy-mir-v-kotorom-ne-sushchestvuet-samoy-kontseptsii-pokhabnykh-shu-7802">Скучный мир, в котором не существует самой концепции похабных шуток</a></li>
+          <li><a href="/catalog/sozdannyy-v-bezdne-9669">Созданный в бездне</a></li>
+          <li><a href="/catalog/sozdannyy-v-bezdne-2-12505">Созданный в Бездне 2</a></li>
+          <li><a href="/catalog/sozdannyy-v-bezdne-rassvet-glubokoy-dushi-10697">Созданный в Бездне: Рассвет глубокой души</a></li>
+          <li><a href="/catalog/stalnoy-alkhimik-95">Стальной Алхимик</a></li>
+          <li><a href="/catalog/stalnoy-alkhimik-bratstvo-23106">Стальной Алхимик: Братство</a></li>
+          <li><a href="/catalog/stanovyas-volshebnitsey-18710">Становясь волшебницей</a></li>
+          <li><a href="/catalog/starik-iz-derevni-stanovitsya-svyatym-mechom-20432">Старик из деревни становится Святым мечом</a></li>
+          <li><a href="/catalog/sudzume-zakryvayushchaya-dveri-17204">Судзумэ, закрывающая двери</a></li>
+        </ul>
+      </section>
+      <section class="catalog-hub__group">
+        <h2>Т</h2>
+        <ul class="catalog-hub__list">
+          <li><a href="/catalog/tabakoshka-22155">Табакошка</a></li>
+          <li><a href="/catalog/tak-slozhno-lyubit-otaku-10344">Так сложно любить отаку</a></li>
+          <li><a href="/catalog/tvoya-aprelskaya-lozh-6736">Твоя апрельская ложь</a></li>
+          <li><a href="/catalog/tvoe-imya-8733">Твоё имя</a></li>
+          <li><a href="/catalog/tokiyskie-mstiteli-12822">Токийские мстители</a></li>
+          <li><a href="/catalog/tomo-devushka-17791">Томо – девушка!</a></li>
+          <li><a href="/catalog/tonnel-v-leto-vykhod-proshchaniy-17203">Тоннель в лето, выход прощаний</a></li>
+          <li><a href="/catalog/toradora-2705">ТораДора!</a></li>
+          <li><a href="/catalog/tri-sestry-mikadono-okazalis-neozhidanno-prostymi-20327">Три сестры Микадоно оказались неожиданно простыми</a></li>
+          <li><a href="/catalog/ty-i-ya-polnye-protivopolozhnosti-20827">Ты и я — полные противоположности</a></li>
+          <li><a href="/catalog/tyazhkiy-trud-v-podzemele-12867">Тяжкий труд в подземелье</a></li>
+        </ul>
+      </section>
+      <section class="catalog-hub__group">
+        <h2>У</h2>
+        <ul class="catalog-hub__list">
+          <li><a href="/catalog/ubey-ili-umri-5980">Убей или умри</a></li>
+          <li><a href="/catalog/ubiytsa-akame-6519">Убийца Акамэ!</a></li>
+          <li><a href="/catalog/ubiytsa-goblinov-10905">Убийца гоблинов</a></li>
+          <li><a href="/catalog/ubiytsa-goblinov-2-15656">Убийца гоблинов 2</a></li>
+          <li><a href="/catalog/ukras-proshchalnoe-utro-tsvetami-obeshchaniya-10312">Укрась прощальное утро цветами обещания</a></li>
+          <li><a href="/catalog/unesennye-prizrakami-160">Унесенные призраками</a></li>
+          <li><a href="/catalog/unesi-menya-na-lunu-12597">Унеси меня на Луну</a></li>
+        </ul>
+      </section>
+      <section class="catalog-hub__group">
+        <h2>Ф</h2>
+        <ul class="catalog-hub__list">
+          <li><a href="/catalog/farmatsevt-iz-parallelnogo-mira-16852">Фармацевт из параллельного мира</a></li>
+          <li><a href="/catalog/fermerskaya-zhizn-v-inom-mire-17477">Фермерская жизнь в ином мире</a></li>
+          <li><a href="/catalog/forma-golosa-7585">Форма голоса</a></li>
+        </ul>
+      </section>
+      <section class="catalog-hub__group">
+        <h2>Х</h2>
+        <ul class="catalog-hub__list">
+          <li><a href="/catalog/khanter-kh-khanter-2011-4800">Хантер х Хантер (2011)</a></li>
+          <li><a href="/catalog/khvost-fei-3462">Хвост Феи</a></li>
+          <li><a href="/catalog/khellsing-voyna-s-nechistyu-215">Хеллсинг: Война с нечистью</a></li>
+          <li><a href="/catalog/khodyachiy-zamok-353">Ходячий замок</a></li>
+          <li><a href="/catalog/khorimiya-13024">Хоримия</a></li>
+          <li><a href="/catalog/khorimiya-kusochek-18775">Хоримия: Кусочек</a></li>
+          <li><a href="/catalog/khroniki-akashi-khudshego-magicheskogo-prepodavatelya-8959">Хроники Акаши — худшего магического преподавателя</a></li>
+          <li><a href="/catalog/khudshaya-rabota-otsenshchika-okazalas-samoy-silnoy-20291">Худшая работа «оценщика» оказалась самой сильной</a></li>
+        </ul>
+      </section>
+      <section class="catalog-hub__group">
+        <h2>Ч</h2>
+        <ul class="catalog-hub__list">
+          <li><a href="/catalog/chelovek-benzopila-13867">Человек-бензопила</a></li>
+          <li><a href="/catalog/chelovek-benzopila-istoriya-reze-19732">Человек-бензопила: История Резе</a></li>
+          <li><a href="/catalog/chudachestvo-lyubvi-ne-pomekha-5329">Чудачество любви не помеха</a></li>
+          <li><a href="/catalog/chernyy-klever-9662">Чёрный клевер</a></li>
+          <li><a href="/catalog/chernyy-prizyvatel-17326">Чёрный призыватель</a></li>
+        </ul>
+      </section>
+      <section class="catalog-hub__group">
+        <h2>Ш</h2>
+        <ul class="catalog-hub__list">
+          <li><a href="/catalog/shalnoy-posledniy-boss-yavilsya-20510">Шальной последний босс явился!</a></li>
+          <li><a href="/catalog/sharlotta-7615">Шарлотта</a></li>
+          <li><a href="/catalog/shkola-mertvetsov-3867">Школа мертвецов</a></li>
+          <li><a href="/catalog/shkola-tyurma-8012">Школа-тюрьма</a></li>
+        </ul>
+      </section>
+      <section class="catalog-hub__group">
+        <h2>Э</h2>
+        <ul class="catalog-hub__list">
+          <li><a href="/catalog/eta-farforovaya-kukla-vlyubilas-16622">Эта фарфоровая кукла влюбилась</a></li>
+          <li><a href="/catalog/eta-farforovaya-kukla-vlyubilas-2-18078">Эта фарфоровая кукла влюбилась 2</a></li>
+          <li><a href="/catalog/etot-geroy-neuyazvim-no-ochen-ostorozhen-11508">Этот герой неуязвим, но очень осторожен</a></li>
+          <li><a href="/catalog/etot-glupyy-svin-ne-ponimaet-mechtu-devochki-zayki-10950">Этот глупый свин не понимает мечту девочки-зайки</a></li>
+          <li><a href="/catalog/etot-glupyy-svin-ne-ponimaet-mechtu-devochki-mechtatelnitsy-11359">Этот глупый свин не понимает мечту девочки-мечтательницы</a></li>
+        </ul>
+      </section>
+      <section class="catalog-hub__group">
+        <h2>Я</h2>
+        <ul class="catalog-hub__list">
+          <li><a href="/catalog/ya-byl-predan-tovarishchami-v-glubine-podzemelya-no-blagodarya-svoemu-na-20796">Я был предан товарищами в глубине подземелья, но благодаря своему навыку «Бесконечная гача» я обрёл союзников 9999 уровня, чтобы отомстить бывшим соратникам и всему миру!</a></li>
+          <li><a href="/catalog/ya-zhenilsya-na-odnoklassnitse-kotoruyu-nenavidel-20284">Я женился на однокласснице, которую ненавидел</a></li>
+          <li><a href="/catalog/ya-zloy-lord-mezhgalakticheskoy-imperii-20740">Я злой лорд межгалактической империи!</a></li>
+          <li><a href="/catalog/ya-pariroval-vse-vremya-chtoby-stat-silneyshim-avantyuristom-19554">Я парировал всё время, чтобы стать сильнейшим авантюристом</a></li>
+          <li><a href="/catalog/ya-perevoplotilsya-v-sedmogo-printsa-tak-chto-ya-budu-sovershenstvovat-s-18226">Я перевоплотился в седьмого принца, так что я буду совершенствовать свою магию, как захочу</a></li>
+          <li><a href="/catalog/ya-perevoplotilsya-v-sedmogo-printsa-tak-chto-ya-budu-sovershenstvovat-s-20272">Я перевоплотился в седьмого принца, так что я буду совершенствовать свою магию, как захочу 2</a></li>
+          <li><a href="/catalog/ya-pobrilsya-i-priyutil-shkolnitsu-12457">Я побрился. И приютил школьницу</a></li>
+          <li><a href="/catalog/ya-podruzhilsya-so-vtoroy-samoy-simpatichnoy-devushkoy-v-klasse-19434">Я подружился со второй самой симпатичной девушкой в классе</a></li>
+          <li><a href="/catalog/ya-poluchil-chiterskie-sposobnosti-v-drugom-mire-i-stal-ekstraordinarnym-17973">Я получил читерские способности в другом мире и стал экстраординарным в реальном мире: История о том, как повышение уровня изменило мою жизнь</a></li>
+          <li><a href="/catalog/ya-stal-samym-silnym-s-provalnym-navykom-nenormalnoe-sostoyanie-ya-razru-19834">Я стал самым сильным с провальным навыком «ненормальное состояние», я разрушу всё</a></li>
+          <li><a href="/catalog/ya-khochu-sest-tvoyu-podzheludochnuyu-10389">Я хочу съесть твою поджелудочную</a></li>
+          <li><a href="/catalog/ya-vladyka-demonov-vzyal-elfiyku-rabynyu-v-zheny-i-kak-zhe-mne-ee-lyubit-18203">Я, владыка демонов, взял эльфийку-рабыню в жёны. И как же мне её любить?</a></li>
+        </ul>
+      </section>
+      <section class="catalog-hub__group">
+        <h2>A–Z</h2>
+        <ul class="catalog-hub__list">
+          <li><a href="/catalog/re-zero-zhizn-s-nulya-v-alternativnom-mire-2-11970">Re:Zero. Жизнь с нуля в альтернативном мире 2</a></li>
+          <li><a href="/catalog/re-zero-zhizn-s-nulya-v-alternativnom-mire-2-chast-2-12807">Re:Zero. Жизнь с нуля в альтернативном мире 2 | Часть 2</a></li>
+          <li><a href="/catalog/re-zero-zhizn-s-nulya-v-alternativnom-mire-3-18776">Re:Zero. Жизнь с нуля в альтернативном мире 3</a></li>
+          <li><a href="/catalog/re-zero-zhizn-s-nulya-v-alternativnom-mire-4-21300">Re:Zero. Жизнь с нуля в альтернативном мире 4</a></li>
+          <li><a href="/catalog/re-zero-zhizn-s-nulya-v-alternativnom-mire-snezhnye-vospominaniya-10455">Re:Zero. Жизнь с нуля в альтернативном мире: Снежные воспоминания</a></li>
+        </ul>
+      </section>
+      <section class="catalog-hub__group">
+        <h2>#</h2>
+        <ul class="catalog-hub__list">
+          <li><a href="/catalog/100-devushek-kotorye-ochen-ochen-ochen-ochen-ochen-silno-tebya-lyubyat-18706">100 девушек, которые очень-очень-очень-очень-очень сильно тебя любят</a></li>
+          <li><a href="/catalog/5-santimetrov-v-sekundu-1293">5 сантиметров в секунду</a></li>
+          <li><a href="/catalog/91-den-8972">91 день</a></li>
+        </ul>
+      </section>
+    </div>
+    <!-- hub:end -->
+  </section>
+
   <section class="title-page">
     <div class="shell">
       <nav class="crumbs" aria-label="Хлебные крошки">

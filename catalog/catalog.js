@@ -51,6 +51,7 @@
   var doc = document;
   var loading = doc.getElementById('catalog-loading');
   var article = doc.getElementById('catalog-title');
+  var hub = doc.getElementById('catalog-hub');
   var errorBox = doc.getElementById('catalog-error');
   var errorNote = errorBox ? errorBox.querySelector('.hand') : null;
   var errorText = errorBox ? errorBox.querySelector('p:not(.hand)') : null;
@@ -72,12 +73,22 @@
   }
 
   if (!parsed) {
+    // `/catalog/` without a title context is the prerendered hub: keep its
+    // static links and copy instead of replacing them with the empty state.
+    if (hub) {
+      if (loading) loading.hidden = true;
+      return;
+    }
     showError(
       'здесь пока пусто',
       'Проверь ссылку или открой каталог в приложении.'
     );
     return;
   }
+
+  // The head script picks the route before first paint; repeating it here
+  // keeps the card visible if that script was blocked or slow.
+  doc.documentElement.setAttribute('data-catalog-route', 'title');
 
   loadTitle(parsed.id);
 
@@ -452,7 +463,9 @@
   }
 
   function showError(note, message) {
+    doc.documentElement.setAttribute('data-catalog-route', 'title');
     if (loading) loading.hidden = true;
+    if (hub) hub.hidden = true;
     if (article) article.hidden = true;
     if (installSection) installSection.hidden = true;
     if (detailsSection) detailsSection.hidden = true;

@@ -24,8 +24,10 @@ GitHub-first release links.
 | `download/` | Stable download aliases (`/download/manga/latest`, `/download/manga/windows/latest`, `/download/anime/latest`, `/download/anime/windows/latest`): instant redirects to the current S1 builds, no release lookup |
 | `campaign/` | Aniplace-only ad landing (`index.html`, `campaign.css`, `campaign.js`, `og-campaign.png`): animated midnight hero, design-concept screens, Android-first direct APK / RuStore CTAs, desktop QR, optional Windows install, dedicated share card |
 | `go/` | RuStore-free copy of the ad landing (`index.html`, `go.css`, `go.js`, `og-go.png`): same midnight hero and direct-APK flow as `campaign/`, no store mentions or buttons |
-| `catalog/` | Public title pages at `/catalog/<slug>-<id>` (`index.html`, `catalog.css`, `catalog.js`, `data/titles-*.json`, per-title `<slug>-<id>.html` crawler shims): cover, names, description, genres/tags and facts; the same play-button CTA opens the app or installs it |
+| `catalog/` | Public title pages at `/catalog/<slug>-<id>` (`index.html`, `catalog.css`, `catalog.js`, `data/titles-*.json`, per-title `<slug>-<id>.html` crawler shims): cover, names, description, genres/tags and facts; the same play-button CTA opens the app or installs it. `/catalog/` itself is a prerendered hub listing the 400 most-voted titles, A–Z |
 | `manga/` | Public manga pages at `/manga/...` (`index.html`, `manga.js`, `data/titles.json`, per-slug shims: `<slug>.html` bare, `<src>/<dir>.html` nested): cover, names, description and genre/tag chips; same play-button CTA, Mangaplace edition. Built by `build_manga_catalog.py` from the WS2 map + `data/manga_meta.json`; zero pages until the map lands |
+| `robots.txt` | Crawler policy: allow every path and point at `https://ani.place/sitemap.xml` |
+| `sitemap.xml` | Generated `<loc>`-only URL set for every catalog and manga title page plus `/`, `/install.html`, `/changelog.html`, `/catalog/`; written by `tools/site/make_sitemap.py`, committed |
 | `404.html` | GitHub Pages fallback: forwards `/catalog/...` and `/manga/...` to their shells with the original path preserved (the shell restores the pretty URL), otherwise shows a small not-found page |
 | `.well-known/assetlinks.json` | Android App Links verification: `place.ani` (Aniplace) and `place.ani.manga` (Mangaplace), release + debug signing fingerprints |
 | `.nojekyll` | Disables Jekyll so GitHub Pages serves `.well-known/assetlinks.json` (dot-directories are otherwise omitted) |
@@ -156,9 +158,10 @@ Ads) opens the landing inside Telegram with the bot one tap away. The
 bot process must be running (`tools/telegram-bot/run.cmd`) or taps
 land in an empty chat.
 
-**Deploy.** Same as the hub (copy this folder over `bloomstick/aniplace-site`,
-keep `CNAME`, commit, push). The campaign is a subfolder, so it publishes at
-`ani.place/campaign/` with the hub untouched.
+**Deploy.** Same as the hub (see [Deploy](#deploy)): mirror this folder over
+`bloomstick/aniplace-site` with `robocopy /MIR`, keep `CNAME`, commit,
+push. The campaign is a subfolder, so it publishes at `ani.place/campaign/`
+with the hub untouched.
 
 ## Title pages (`catalog/`)
 
@@ -176,12 +179,59 @@ for the pretty shared URL `/catalog/<slug>-<id>`; chat crawlers
 (Telegram/WhatsApp) never run JavaScript, so they read the shim's own
 `<title>`/Open Graph tags (`<name> — в приложении Аниплейс`, plot with a
 watch-in-app tail, `og:image` cover) plus the `al:android:*` App Links
-hooks, and the preview card renders. Human browsers follow the shim's
-instant redirect to `/catalog/?path=<original>`. The shell reads `path`,
-calls `history.replaceState` back to the pretty URL, and then does its
-work — the address bar and canonical URL stay
-`/catalog/<slug>-<id>`. Anything without a numeric `-<id>` (or a retired
-id with no shim) falls through to `404.html` and shows the not-found state.
+hooks, and the preview card renders. The shim body is also real content, not
+a blank interstitial: a visible `<h1>` title, the poster `<img>`, the
+description paragraph and genre chips render without JavaScript, so a plain
+HTTP fetch reads the page. Human browsers follow the shim's instant redirect
+to `/catalog/?path=<original>`. The shell reads `path`, calls
+`history.replaceState` back to the pretty URL, and then does its work — the
+address bar and canonical URL stay `/catalog/<slug>-<id>`. Anything without
+a numeric `-<id>` (or a retired id with no shim) falls through to `404.html`
+and shows the not-found state.
+
+**Visibility gate (fail closed).** A hidden title must never reach the
+published tree, and the site enforces that explicitly in two places instead
+of relying on the cover/meta intersection:
+
+1. `build_catalog.py` resolves the owner hidden set with
+   `visibility_guard.py` from `tools/anime_db/overrides/visibility.json`
+   (tombstones directly, `title` rules by id, `franchise` rules through the
+   strict `dream:` component graph in `tools/anime_db/build/out/linked/`,
+   `genre`/`tag`/`facet` purges through the emitted `meta-*.json` rows). Every
+   covered row in that set is dropped before shards and shims are written.
+   A hidden row that survives the filter, an unknown rule scope or mode, a
+   malformed entry or a missing franchise graph aborts the build; there is
+   no bypass flag. The run reports counts only
+   (`visibility: hidden cover ids=… rows dropped=…`).
+2. The same guard audits the built tree and exits 1 on any leak:
+
+```powershell
+python apps/animedream/tools/site/visibility_guard.py --check apps/animedream/site
+python apps/animedream/tools/site/visibility_guard.py --self-test
+python apps/animedream/tools/site/visibility_guard.py --filter   # hidden ids as JSON
+```
+
+`--check` scans catalog shims, shard rows, manga shims and rows, and any
+`sitemap*.xml`, printing per-surface counts and `leaks=…` (never hidden ids).
+Point it at the same catalog source the build used (`--catalog <dir>`, or
+`--catalog-url` for the public snapshot) so franchise expansion reads the
+same graph. `--self-test` builds a throwaway fixture tree, proves a clean
+tree exits 0, then plants a hidden id in a shim, a shard row, a sitemap URL
+and a manga page and proves each exits 1. Treat the check as a required
+post-build step; run it again after `build_catalog.py` writes the committed
+tree.
+
+**Hub.** `/catalog/` itself is a landing page, not an empty shell: the
+committed `index.html` carries a prerendered A–Z list of the 400
+most-voted titles (by `votes`) linking to their pretty pages, a catalog
+`<title>`/description and its own canonical
+`https://ani.place/catalog/`. `catalog.js` renders a title only when the
+URL carries one (`?path=` or `/catalog/<slug>-<id>`); without a title
+context it leaves the hub in place instead of painting the empty state. A
+tiny head script picks the visible shell before first paint, so a title
+visit never flashes the hub, and the hub keeps working with JavaScript
+disabled. The 400-link sample is static content, not a runtime index —
+refresh it from `catalog/data/titles-*.json` when the snapshot changes.
 
 **Data.** The site is still static and has no runtime catalog API. The
 published DreamDB snapshot is compiled once into per-id-range shards:
@@ -315,6 +365,20 @@ python apps/animedream/tools/site/refresh_manga_meta.py
 python apps/animedream/tools/site/build_manga_catalog.py --map apps/animedream/site/catalog/anime_manga.json
 ```
 
+**Visibility gate (fail closed).** The manga surface has its own owner
+file, `tools/anime_db/overrides/manga_visibility.json`, with the minimal
+schema `{"rules": [], "removed": []}`: `removed` lists raw provider slugs,
+and `rules` entries take `scope` `slug` (hide that slug), `genre`/`tag`
+(purge every row carrying the label) with `id` plus optional `reason`/
+`created`. The file is required — missing, malformed or unknown-scope
+input fails the build. Manga rows also inherit the anime hidden set
+through the WS2 map: every slug linked from a hidden anime id
+(`visibility.json` tombstones/rules) is hidden. Filtered slugs are dropped
+before `titles.json` and the shims are written, and a survivor aborts the
+build. The build logs counts only (`visibility: hidden slugs dropped=…`);
+`visibility_guard.py --check apps/animedream/site` audits the built tree
+and catches a planted manga shim or `titles.json` row.
+
 **App Links.** The Mangaplace manifest declares an `autoVerify` intent
 filter for `https://ani.place/manga/` (see the `goal/manga-app-links`
 stream); `assetlinks.json` carries its release signing key (alias
@@ -327,6 +391,33 @@ URL with `S.browser_fallback_url` to
 `auto=1` is app-generic: it starts the current Android asset for either
 app (Mangaplace resolves to null, honestly "soon", until its first
 release).
+
+## Search discovery (`robots.txt`, `sitemap.xml`)
+
+`/robots.txt` allows every path and points crawlers at
+`https://ani.place/sitemap.xml`. The sitemap is generated from the same
+committed rows the pages render, and is committed too:
+
+```powershell
+python apps/animedream/tools/site/make_sitemap.py           # write sitemap.xml
+python apps/animedream/tools/site/make_sitemap.py --check   # validate it
+```
+
+The script reads every `catalog/data/titles-*.json` shard and
+`manga/data/titles.json` and emits `<loc>`-only entries for
+`https://ani.place/catalog/<slug>-<id>`, the manga pretty paths
+(`/manga/<seg>`, `/manga/<src>/<dir>`) and the static pages `/`,
+`/install.html`, `/changelog.html`, `/catalog/`. Order is deterministic
+(static pages, catalog by id, manga by URL); duplicate URLs or more than
+50,000 entries fail the run.
+
+The build is strict about the page set: every row must have its committed
+shim, and every shim under `catalog/` or `manga/` must map back to a row —
+missing and orphan files are reported with counts and a sample. `--check`
+also verifies the committed `sitemap.xml` against those rows, the shims
+and the canonical order, so a stale file fails instead of shipping.
+Regenerate and commit both the sitemap and the shims whenever
+`build_catalog.py` / `build_manga_catalog.py` publishes a new snapshot.
 
 ## Design intent
 
@@ -595,17 +686,37 @@ prefer them over the store frames.
 ## Deploy
 
 `ani.place` is GitHub Pages from **`bloomstick/aniplace-site`** (source:
-`main` / root, `CNAME` = `ani.place`). Copy this folder over a checkout of
+`main` / root, `CNAME` = `ani.place`). Mirror this folder over a checkout of
 that repo, keep its `CNAME`, then commit and push:
 
 ```powershell
-robocopy apps/animedream/site <aniplace-site> /E /XD .git /XF CNAME
-# /E copies hidden files too: .nojekyll and .well-known/assetlinks.json
-# are required for App Links verification. Keep <aniplace-site>\CNAME.
+robocopy apps/animedream/site <aniplace-site> /MIR /XD .git /XF CNAME
+# /MIR makes the checkout an exact mirror: a title retired or renamed in
+# source loses its page (and its catalog/<slug>-<id>.html shim) on the
+# mirror too. /E only copied, so retired pages stayed live and crawlable.
+# /MIR deletes anything in <aniplace-site> that is not in source — that is
+# why CNAME stays excluded above (and stays committed in the mirror repo):
+# without the exclusion the custom domain would be deleted and ani.place
+# would drop.
+# Hidden files still copy: .nojekyll and .well-known/assetlinks.json
+# are required for App Links verification.
 git -C <aniplace-site> add -A
 git -C <aniplace-site> commit -m "Deploy family hub from dream-monorepo"
 git -C <aniplace-site> push origin main
 ```
+
+After deploying, audit that the mirror really matches source (GitHub API,
+no token needed; exit 1 means stale pages are still live):
+
+```powershell
+python apps/animedream/tools/site/audit_mirror.py
+python apps/animedream/tools/site/audit_mirror.py --json
+python apps/animedream/tools/site/audit_mirror.py --hidden '[1234, 5678]'
+```
+
+`stale` lists files still on the mirror but gone from source; `--hidden`
+additionally fails on a leftover `catalog/<slug>-<id>.html` shim for a
+retired id.
 
 After the first deploy, verify the App Links file publicly:
 `https://ani.place/.well-known/assetlinks.json` must return 200 JSON (not
@@ -657,7 +768,11 @@ shard request and S3 cover, exercises the
 desktop install hand-off and its automatic APK start, checks the Android
 `intent://` URL, the silent auto-open frame and the missing-title state, and
 validates the App Links fingerprints, `.nojekyll` and the known-good download
-fallback. With a real
+fallback. It also covers search discovery: `/robots.txt` and
+`/sitemap.xml` serve 200, the sitemap parses as XML, lists every row plus
+the hub, repeats no URL and never names an id missing from the shards;
+`/catalog/` serves 200 with its own canonical and 400 title links, with and
+without JavaScript. With a real
 `tools/cover_thumbs/config/upload.json` present (or `--config <path>`), it
 also checks the site's S3 base against the admin publisher's derived public
 base. See the smoke test's `README.md` for flags and scope.
