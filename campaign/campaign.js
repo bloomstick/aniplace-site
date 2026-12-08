@@ -30,7 +30,7 @@
   var CACHE_TTL = 10 * 60 * 1000;
 
   // Public downloads host written by Admin -> Downloads; keep it in sync with
-  // `releases_public_base_url` in repo/tools/cover_thumbs/config/upload.json.
+  // the bckt row's `downloadsBase` in the Hosts table.
   var S3_BASE = 'https://3a4bb16ee9b5156df4f9712cffe6d7a4.bckt.ru/downloads/';
   var S3_SCRIPT = S3_BASE + 'aniplace/latest.js';
 
