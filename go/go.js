@@ -25,12 +25,12 @@
   var RELEASES = 'https://github.com/bloomstick/aniplace-releases/releases';
   var RELEASES_LATEST = RELEASES + '/latest';
   var API = 'https://api.github.com/repos/bloomstick/aniplace-releases';
-  var CACHE_KEY = 'ani.go.release.v1';
+  var CACHE_KEY = 'ani.go.release.v2';
   var CACHE_TTL = 10 * 60 * 1000;
 
   // Public downloads host written by Admin -> Downloads; keep it in sync with
   // `releases_public_base_url` in repo/tools/cover_thumbs/config/upload.json.
-  var S3_BASE = 'https://dl.ani.place/downloads/';
+  var S3_BASE = 'https://3a4bb16ee9b5156df4f9712cffe6d7a4.bckt.ru/downloads/';
   var S3_SCRIPT = S3_BASE + 'aniplace/latest.js';
 
   // The wizard's result step: instructions plus the download-started note.

@@ -22,7 +22,7 @@ GitHub-first release links.
 | `install.js` | App/device choice, URL deep links, release-aware result, copy-to-clipboard, wizard navigation |
 | `changelog.js` | GitHub changelog resolver, 30-minute session cache, safe Markdown renderer for untrusted release bodies |
 | `download.js` | S3-first download resolver for both apps (GitHub fallback); fills version/date/size/SHA links and flips Mangaplace from “soon” to real buttons |
-| `download/` | Stable download aliases (`/download/manga/latest`, `/download/manga/windows/latest`, `/download/anime/latest`, `/download/anime/windows/latest`): instant redirects to the current stable builds on `dl.ani.place`, no release lookup |
+| `download/` | Stable download aliases (`/download/manga/latest`, `/download/manga/windows/latest`, `/download/anime/latest`, `/download/anime/windows/latest`): start the current stable builds on the `bckt` S3 host in a hidden frame, then open the install guide (no blank tab, no release lookup) |
 | `campaign/` | Aniplace-only ad landing (`index.html`, `campaign.css`, `campaign.js`, `og-campaign.png`): animated midnight hero, design-concept screens, Android-first direct APK / RuStore CTAs, desktop QR, optional Windows install, dedicated share card |
 | `go/` | RuStore-free copy of the ad landing (`index.html`, `go.css`, `go.js`, `og-go.png`): same midnight hero and direct-APK flow as `campaign/`, no store mentions or buttons |
 | `catalog/` | Public title pages at `/catalog/<slug>-<id>` (`index.html`, `catalog.css`, `catalog.js`, `data/titles-*.json`, per-title `<slug>-<id>.html` crawler shims): cover, names, description, genres/tags and facts; the same play-button CTA opens the app or installs it. `/catalog/` itself is a prerendered hub listing the 400 most-voted titles, A–Z |
@@ -67,9 +67,10 @@ works before the script. `data-dl-primary` links start at the versionless
 same-origin `/download/anime/latest` alias and `data-dl-windows` links at
 `/download/anime/windows/latest`; they are then upgraded to the newest build:
 S3 first (`<S3_BASE>aniplace/latest.js`,
-`S3_BASE = https://dl.ani.place/downloads/`, published by the admin panel's
-**Downloads** screen and loaded with a script tag, so no CORS is involved),
-GitHub second (`ani.campaign.release.v3`, 10-minute session cache, 8s timeout).
+`S3_BASE = https://3a4bb16ee9b5156df4f9712cffe6d7a4.bckt.ru/downloads/`,
+published by the admin panel's **Downloads** screen and loaded with a script
+tag, so no CORS is involved),
+GitHub second (`ani.campaign.release.v4`, 10-minute session cache, 8s timeout).
 When S3 has no manifest and the GitHub API is rate-limited or unreachable, the
 same versionless aliases are painted and cached; there are no versioned
 fallback constants to bump. `data-dl-label`,
@@ -115,7 +116,7 @@ RuStore-free copy of the campaign page for paid traffic:
 mentions anywhere: no RuStore buttons, no `data-android-only` hooks, no store
 wording in meta/OG/FAQ copy, and the share card footer reads `ani.place/go`.
 The page is a full copy, not a skin: `go/index.html`, `go/go.css`,
-`go/go.js` (session cache key `ani.go.release.v1`), `go/go.min.css`,
+`go/go.js` (session cache key `ani.go.release.v2`), `go/go.min.css`,
 `go/go.min.js`, plus its own `go/fonts/`, `go/mockups/`,
 `go/qr-android.svg` and `go/og-go.png`. The generator scripts emit both
 variants in one run (`make_campaign_og.py`, `make_campaign_qr.py`,
@@ -493,10 +494,16 @@ Every download CTA is a normal link in the HTML, so the page works before
 the script runs. Static links and the no-JS path use the versionless
 same-origin aliases under `/download/`: `/download/anime/latest`,
 `/download/anime/windows/latest`, `/download/manga/latest` and
-`/download/manga/windows/latest`. Each alias redirects to the current stable
-file on the public downloads host
-(`S3_BASE = https://dl.ani.place/downloads/`); no release lookup and no
-version constant is involved. The script upgrades those links in this order:
+`/download/manga/windows/latest`. Each alias starts the current stable file
+on the public downloads host in a hidden frame, then opens
+`/install.html` at the result step; a direct link and the install steps stay
+visible if JavaScript is disabled. The public host is the `bckt` S3 row
+(`S3_BASE = https://3a4bb16ee9b5156df4f9712cffe6d7a4.bckt.ru/downloads/`);
+no release lookup and no version constant is involved. The legacy
+`dl.ani.place` front stays available for other content, but it is not the
+website's download base: Chrome treats its new hostname as an uncommon
+download for the unsigned Windows installer. The script upgrades those links
+in this order:
 
 1. **S3 latest** — `<S3_BASE><app>/latest.js`, written by the admin panel's
    **Downloads** screen and loaded with a `<script>` tag into
@@ -504,22 +511,25 @@ version constant is involved. The script upgrades those links in this order:
    deletes every older object under that app prefix, so the script always
    describes the one current build; `latest.json` carries the same data for
    tooling. `S3_BASE` in `download.js`, `campaign.js` and `go.js` must match
-   `releases_public_base_url` in
-   `repo/tools/cover_thumbs/config/upload.json`.
+   the `bckt` row's `downloadsBase` in `data/hosts/table.json` (Hosts screen).
+   The legacy `releases_public_base_url` in
+   `repo/tools/cover_thumbs/config/upload.json` is only the fallback when the
+   Hosts table has no downloads rows.
 2. **GitHub** — only when S3 has no usable manifest (404, bad body or a
    network error). Aniplace hub: `bloomstick/aniplace-releases`; Mangaplace
    hub: `moeplace/mangaplace-releases`.
 - Cached in `sessionStorage` for 30 minutes after either source resolves;
-  8-second timeout per request. The key was bumped to `v3` so a cached
-  GitHub-only resolution cannot outlive the S3 rollout.
+  8-second timeout per request. The key was bumped to `v4` so a cached
+  GitHub-only or `dl.ani.place` resolution cannot outlive the bckt switch.
 - The bucket does **not** need CORS: `latest.js` is loaded as a script, which
   browsers do not subject to the cross-origin fetch rules. `latest.json` is
   still published for tooling and for any client that fetches it; those
   readers need the usual `Access-Control-Allow-Origin`.
 - On API failure, the versionless `/download/...` aliases are painted and
-  cached; they always redirect to the current build, so no constant needs
-  bumping when a release rotates filenames. `latest.js` still fills version,
-  date, size, SHA and release links whenever it resolves.
+  cached; they always start the current build and then open the install
+  guide, so no constant needs bumping when a release rotates filenames.
+  `latest.js` still fills version, date, size, SHA and release links whenever
+  it resolves.
 - Mangaplace stays **soon** until a release with an APK or Windows asset
   exists, then the room, the ledger row and the wizard flip to real buttons
   automatically. No code change is needed on the first Mangaplace release.
@@ -593,7 +603,7 @@ static HTML plus `changelog.js`; there is no build step.
   newest-first.
 - **Cache:** parsed releases live in `sessionStorage` under
   `place.changelog.v1` for 30 minutes. This is a separate key from
-  `download.js` (`place.releases.v3`), so the two features cannot poison
+  `download.js` (`place.releases.v4`), so the two features cannot poison
   each other. Failures are not cached, so the next visit can retry.
 - **Fallback:** the source note and both GitHub release links are static
   HTML, and a `<noscript>` note points no-JS visitors at both release

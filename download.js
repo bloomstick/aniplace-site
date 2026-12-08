@@ -18,14 +18,14 @@
 (function () {
   'use strict';
 
-  // v3: entries written by the GitHub-only resolver must not hide the S3
-  // manifest for the rest of the session after a site deploy.
-  var CACHE_KEY = 'place.releases.v3';
+  // v4: the public download host moved back to bckt; old entries still point
+  // at dl.ani.place for the rest of the session.
+  var CACHE_KEY = 'place.releases.v4';
   var CACHE_TTL = 30 * 60 * 1000;
 
-  // Public downloads host written by Admin -> Downloads. It must match
-  // `releases_public_base_url` in repo/tools/cover_thumbs/config/upload.json.
-  var S3_BASE = 'https://dl.ani.place/downloads/';
+  // Public downloads host written by Admin -> Downloads. It must match the
+  // bckt row's `downloadsBase` in the Hosts table.
+  var S3_BASE = 'https://3a4bb16ee9b5156df4f9712cffe6d7a4.bckt.ru/downloads/';
 
   var APPS = {
     aniplace: {

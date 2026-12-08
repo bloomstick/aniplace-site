@@ -5,21 +5,43 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Скачивание Aniplace — Windows</title>
 <meta name="robots" content="noindex">
-<link rel="canonical" href="https://dl.ani.place/downloads/aniplace/aniplace-latest-windows.exe">
+<link rel="canonical" href="https://3a4bb16ee9b5156df4f9712cffe6d7a4.bckt.ru/downloads/aniplace/aniplace-latest-windows.exe">
 <!--
   Stable download alias: ani.place/download/anime/windows/latest always starts
-  the current Windows build. The download host keeps a stable file name
-  that the
-  admin panel overwrites on every publish, so this page never needs an update.
+  the current Windows build. The download host keeps a stable file name that
+  the admin panel overwrites on every publish, so this page never needs an
+  update. The file starts in a hidden frame; the page then opens the install
+  guide instead of leaving a blank tab behind.
 -->
-<meta http-equiv="refresh" content="0; url=https://dl.ani.place/downloads/aniplace/aniplace-latest-windows.exe">
-<script>
-(function () {
-  window.location.replace('https://dl.ani.place/downloads/aniplace/aniplace-latest-windows.exe');
-})();
-</script>
+<style>
+body{margin:0;min-height:100vh;display:grid;place-items:center;background:#fdf4ec;color:#2a2027;font:16px/1.55 Manrope,system-ui,sans-serif;padding:24px}
+main{max-width:560px}
+h1{font-size:24px;line-height:1.2;margin:0 0 12px}
+p{margin:0 0 10px}
+a{color:#b0133a}
+.note{color:#6d5a63;font-size:14px}
+</style>
 </head>
 <body>
-<p>Начинаем скачивание <a href="https://dl.ani.place/downloads/aniplace/aniplace-latest-windows.exe">Aniplace для Windows</a>…</p>
+<main>
+<h1>Скачивание Aniplace для Windows</h1>
+<p>Файл скачивается. <a href="https://3a4bb16ee9b5156df4f9712cffe6d7a4.bckt.ru/downloads/aniplace/aniplace-latest-windows.exe">Если загрузка не началась, скачать вручную</a>.</p>
+<p class="note">Инструкция по установке откроется автоматически. <a href="/install.html?app=aniplace&amp;os=windows&amp;step=3&amp;started=1">Открыть инструкцию</a>.</p>
+</main>
+<script>
+(function () {
+  var file = 'https://3a4bb16ee9b5156df4f9712cffe6d7a4.bckt.ru/downloads/aniplace/aniplace-latest-windows.exe';
+  var guide = '/install.html?app=aniplace&os=windows&step=3&started=1';
+  var frame = document.createElement('iframe');
+  frame.style.display = 'none';
+  frame.title = 'Скачивание файла';
+  frame.setAttribute('aria-hidden', 'true');
+  frame.src = file;
+  document.body.appendChild(frame);
+  if (window.top === window.self) {
+    window.setTimeout(function () { window.location.replace(guide); }, 450);
+  }
+})();
+</script>
 </body>
 </html>
